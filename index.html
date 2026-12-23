@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Dot versus lines</title>
+<meta name="claude:search" content="A black and white idle roguelike game. A dot at the bottom of the screen automatically fights ten enemies made of straight lines, from a single line up to a decagon, ten kills each. Eleven prestiges add colored enemies with their own effects, then an endless run begins. Beaten colors become powers in the health ring, three at a time. Laid out as one phone screen. The player buys stats during a run, then spends arcs on a permanent upgrade tree saved in the browser. Also known as an incremental, clicker or auto-battler game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Dot vs lines">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32'/%3E%3Ccircle cx='16' cy='16' r='10' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#000;--ink:#fff;--dim:#a3a3a3;--line:#3a3a3a;--up:#141414}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Jost,Futura,"Century Gothic",sans-serif;font-variant-numeric:tabular-nums}
+button,textarea{font:inherit;color:inherit}
+button{background:none;border:1px solid var(--line);border-radius:0;min-height:44px;padding:6px 14px;cursor:pointer;touch-action:manipulation}
+button:hover:not(:disabled){border-color:#fff}
+button:disabled{color:#8a8a8a;cursor:default}
+button:focus-visible,textarea:focus-visible{outline:2px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+html,body{overflow:hidden;overscroll-behavior:none}
+#app{position:relative;height:100%;max-width:480px;margin:auto;user-select:none;-webkit-user-select:none}
+#game{height:100%;display:flex;flex-direction:column}
+#bank{display:grid;grid-template-columns:1fr 1fr auto auto;border-bottom:1px solid var(--line)}
+#bank div{padding:6px 14px;font-size:14px;color:var(--dim);line-height:1.2}#bank div+div{border-left:1px solid var(--line)}
+#bank b{display:block;color:#fff;font-size:22px;font-weight:500;line-height:1.1}
+#bank button{border-width:0 0 0 1px}
+#arena{position:relative;flex:1;min-height:0;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#top{position:absolute;inset:0 0 auto;padding:10px 16px;pointer-events:none}
+#ladder{display:flex;justify-content:space-between}
+#ladder svg{width:8.5%;max-width:28px;aspect-ratio:1;fill:none;stroke:#555;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#ladder .done{stroke:#999}#ladder .now{stroke:#fff;stroke-width:3}
+#who{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 14px;margin-top:6px}
+h1{font-size:23px;font-weight:500;line-height:1.1;margin:0}
+h1.rb,h1.au{background:linear-gradient(90deg,#f55,#ff9a3d,#fe4,#4e6,#4df,#b07cff,#ff7ac8);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+h1.au{background-image:linear-gradient(100deg,#ffb21f 30%,#fffdf0 50%,#ffb21f 70%)}
+#trait{order:3;width:100%;text-align:center;color:var(--dim);font-size:14px;line-height:1.25}
+#pips{display:flex;gap:4px}#pips i{width:3px;height:13px;background:#444}#pips i.on{background:#fff}
+.mini #ladder{display:none}.mini #top{padding-top:4px}.mini #who{margin:0}.mini h1{font-size:19px}
+#earn{position:absolute;left:16px;bottom:10px;font-size:13px;line-height:1.2;color:var(--dim);pointer-events:none}
+#earn b{display:block;color:#fff;font-size:19px;font-weight:500}
+#over{position:absolute;inset:0;background:#000d;display:grid;place-content:center;text-align:center;gap:10px;padding:16px}
+#over h2{font-size:32px;font-weight:500;line-height:1.05;margin:0}#over p{margin:0;max-width:34ch}
+#over div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.main{background:#fff;color:#000;border-color:#fff;font-weight:500}
+.main:disabled{background:#222;border-color:#222;color:#aaa}
+#toast{position:absolute;z-index:3;left:50%;top:34%;transform:translateX(-50%);background:#fff;color:#000;padding:10px 16px;width:max-content;max-width:86%;text-align:center;pointer-events:none}
+#sheet{border-top:1px solid var(--line);padding:8px 10px;display:grid;gap:6px}
+#sheet>div:first-child{display:grid;grid-template-columns:auto 1fr;gap:6px}
+#auto{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:4px 10px;font-size:15px}
+#stats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+#stats button{display:grid;grid-template-columns:1fr auto;gap:0 6px;text-align:left;padding:6px 9px;line-height:1.3;font-size:15px;white-space:nowrap}
+#stats .can,#auto.can{background:var(--up);border-color:#999}
+#stats b,#auto b{font-weight:500}#stats span{color:var(--dim);font-size:13.5px}#stats button>:nth-child(even){text-align:right}
+#bar{display:flex;border-top:1px solid var(--line)}
+#bar button{flex:1;border-width:0 1px 0 0;min-height:58px;padding:4px 6px;line-height:1.2;position:relative}
+#bar button:last-child{border-right:0}
+#bar b{display:block;font-weight:500;font-size:17px}#bar span{font-size:13px;color:var(--dim)}
+#bar .hint::before{content:"";position:absolute;top:9px;right:10px;width:8px;height:8px;border-radius:50%;background:#fff}
+#bar [aria-expanded=true]{background:var(--up);box-shadow:inset 0 3px #fff}
+#cast{position:absolute;right:14px;bottom:10px;width:70px;height:70px;padding:0;border:0;border-radius:50%;line-height:1.1;isolation:isolate;
+ background:conic-gradient(var(--c,#fff) calc(var(--p,0)*1turn),#3d3d3d 0)}
+#cast::before{content:"";position:absolute;inset:6px;border-radius:50%;background:#000;z-index:-1}
+#cast b{display:block;font-size:19px;font-weight:500}#cast span{font-size:13px}
+#cast:disabled{color:#fff}#cast.ready{color:#000}#cast.ready::before{background:#fff;inset:5px;box-shadow:0 0 0 2px #000}
+.mini #cast{width:60px;height:60px;bottom:6px}.mini #cast b{font-size:16px}
+.full{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column}
+#treep{background:#000000b8}#menu{background:#000}
+.full header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 10px 6px 16px;border-bottom:1px solid var(--line);background:#000}
+.full h2{font-size:22px;font-weight:500;margin:0}.full header span{color:var(--dim)}
+.scr{flex:1;overflow:auto;padding:12px 16px}
+#tree{position:relative;height:440px;max-width:420px;margin:auto}
+#tree svg{position:absolute;inset:0;width:100%;height:100%}
+#tree line{stroke:#666;stroke-width:1.5}#tree line.on{stroke:#fff}
+.n{position:absolute;transform:translate(-50%,-24px);width:19%;border:0;padding:0;font-size:13px;line-height:1.2;color:#b0b0b0}
+.n i{display:grid;place-items:center;width:48px;height:48px;margin:0 auto 3px;border:1.5px solid #666;border-radius:50%;background:#000;font-style:normal}
+.n span{background:#000;padding:1px 3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.n.own{color:#fff}.n.own i{border-color:#fff}
+.n.max i{background:#fff;color:#000}
+.n.buy{color:#fff}.n.buy i{border:3px solid #fff}
+.n.sel i{outline:1.5px dashed #fff;outline-offset:3px}
+#root{position:absolute;left:50%;bottom:4px;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:#fff}
+#game.cine :is(#top,#earn,#cast,#over){display:none!important}#game.cine :is(#bank,#bar,#sheet){visibility:hidden}
+#colors{background:#000000d9}
+#wheel{position:relative;width:112px;height:112px;border-radius:50%;margin:4px auto 14px}
+#wheel::before{content:"";position:absolute;inset:11px;border-radius:50%;background:#000}#wheel::after{content:"";position:absolute;inset:20px;border-radius:50%;background:#fff}
+#slots,#picks{display:grid;gap:6px;margin:0 0 14px}
+#slots button,#picks button{display:grid;grid-template-columns:14px 1fr;gap:12px;align-items:center;text-align:left;background:#000;line-height:1.3;padding:8px 12px}
+#slots i,#picks i{align-self:stretch;border-radius:3px}
+#slots span,#picks span{display:block;color:var(--dim);font-size:14px}#slots b,#picks b{font-weight:500}
+#slots [aria-pressed=true]{border:2px solid #fff;padding:7px 11px;background:var(--up)}
+#colors p{margin:0 0 10px;line-height:1.35}#picks em{font-style:normal;color:var(--dim);font-weight:400}
+#o-colors span{display:flex;justify-content:center;gap:4px;padding-top:6px}#o-colors i{width:18px;height:6px;border-radius:3px}
+#info{background:#000;border-top:1px solid var(--line);padding:10px 16px 12px}
+#info p{margin:2px 0 8px;color:var(--dim);line-height:1.3}#info button{width:100%}
+#pbtn{width:100%;margin-bottom:12px}
+dialog{background:#000;color:#fff;border:1px solid #fff;padding:20px;width:min(448px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto}
+dialog::backdrop{background:#000c}
+dialog h2{font-size:32px;font-weight:500;line-height:1.05;margin:0 0 10px}dialog p{margin:0 0 14px}
+h3{font-size:19px;font-weight:500;margin:0}
+.cols{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:10px}.cols li{display:grid;grid-template-columns:26px 1fr;gap:12px;align-items:start;line-height:1.35}
+.cols i{height:6px;border-radius:3px;margin-top:8px}
+textarea{width:100%;height:84px;background:var(--up);border:1px solid var(--line);padding:10px;font-size:16px;resize:vertical;user-select:text;-webkit-user-select:text}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+#menu p{margin:0 0 12px}dl{display:grid;grid-template-columns:1fr auto;gap:4px;margin:0 0 18px}dt{color:var(--dim)}dd{margin:0}
+dialog dl{grid-template-columns:auto 1fr;gap:6px 16px}
+@media(min-width:481px){#app{border-inline:1px solid var(--line)}}
+</style></head><body>
+<div id="app">
+<div id="game">
+<div id="bank"><div><b id="pts">0</b>Points</div><div><b id="arcs">0</b>Arcs</div><div><b id="pres">0</b>Prestige</div><button id="o-menu">Menu</button></div>
+<main id="arena"><canvas id="cv" aria-label="The dot fighting the current enemy"></canvas>
+<div id="top"><div id="ladder" aria-hidden="true"></div><div id="who"><h1 id="name">Line</h1><div id="trait"></div><div id="pips" role="img"></div></div></div>
+<div id="earn"><b id="earnn"></b>arcs after run</div>
+<button id="cast" aria-label="Cast meteor" hidden><b></b><span>Meteor</span></button>
+<div id="over" hidden><h2 id="ot"></h2><p id="op"></p><div><button class="main" id="again">Run again</button><button id="totree">Tree</button><button id="topres">Prestige</button></div></div>
+</main>
+<section id="sheet" aria-label="Upgrades" hidden><div><button id="qty">Buy 1</button><button id="auto"><b></b><span></span></button></div><div id="stats"></div></section>
+<div id="bar"><button id="o-sheet" aria-expanded="false" aria-controls="sheet"><b>Upgrades</b><span></span></button><button id="o-treep"><b>Tree</b><span></span></button><button id="o-colors" hidden><b>Colors</b><span></span></button></div>
+</div>
+<section class="full" id="treep" aria-label="Upgrade tree" hidden><header><h2>Tree</h2><span id="tarcs"></span><button id="c-treep">Close</button></header>
+<div class="scr"><button class="main" id="pbtn">Prestige is ready</button><div id="tree"><svg aria-hidden="true"></svg><div id="root"></div></div></div>
+<div id="info"><b id="iname"></b><p id="idesc"></p><button class="main" id="ibuy"></button></div></section>
+<section class="full" id="colors" aria-label="Ring colors" hidden><header><h2>Ring colors</h2><button id="c-colors">Close</button></header>
+<div class="scr"><div id="wheel" aria-hidden="true"></div><p id="cnote"></p><div id="slots"></div><h3 id="ph">Your powers</h3><p>Each color works while your health is above its part of the ring. Heal back up and it returns.</p><div id="picks"></div></div></section>
+<section class="full" id="menu" aria-label="Menu" hidden><header><h2>Menu</h2><button id="c-menu">Close</button></header>
+<div class="scr"><button id="quit" style="margin-bottom:16px">End this run</button><dl id="rec"></dl>
+<h3>Enemy colors</h3><p>White enemies have no effect. New colors appear here as you prestige.</p><ul class="cols" id="mc"></ul>
+<h3>Save</h3><p>Progress saves automatically in this browser. To move it or back it up, copy the code below.</p><textarea id="code" aria-label="Save code" spellcheck="false" placeholder="Paste a save code here to load it"></textarea><div class="row"><button id="exp">Copy my code</button><button id="imp">Load code</button><button id="wipe">Erase all progress</button></div><p id="smsg" role="status"></p></div></section>
+<div id="toast" role="status" hidden></div>
+</div>
+<dialog id="pd"><h2 id="pt" tabindex="-1" autofocus style="outline:0"></h2>
+<p id="pi">You broke every shape. Prestige starts the climb again, a little stronger, against enemies that fight back in new ways.</p>
+<dl><dt>You gain</dt><dd><span id="pg"></span><span id="pn"></span></dd><dt>You keep</dt><dd><b id="pk"></b> to spend right away, plus auto-buy, your ring colors, records and past bonuses</dd><dt>You give up</dt><dd>Your upgrade tree, the rest of your arcs and your current run</dd><dt>Enemies</dt><dd id="pe"></dd></dl>
+<h3>Why enemies have color</h3><p>An enemy's color tells you what it does to you. White ones have no effect.</p><ul class="cols" id="pc"></ul>
+<div><button class="main" id="pgo">Prestige now</button> <button id="pno">Not yet</button></div></dialog>
+<script>
+{
+/*CORE*/
+// ---- Rules and simulation. No drawing or page access in this block. ----
+// sides = tier number. rate: attacks per second. hp/dmg multiply the tier curve.
+const EN=[
+ {n:'Line',t:'No tricks',rate:.7},
+ {n:'Caret',t:'Attacks fast',rate:1.6,dmg:.5},
+ {n:'Triangle',t:'Pierces half your mitigation',rate:.7,pierce:.5},
+ {n:'Square',t:'Armored: shrugs off weak hits',rate:.6,armor:.012},
+ {n:'Pentagon',t:'Blocks every fifth hit',rate:.7,block:5},
+ {n:'Hexagon',t:'Regrows its sides',rate:.7,regen:.012},
+ {n:'Heptagon',t:'Attacks twice as fast below half health',rate:.65,rage:2},
+ {n:'Octagon',t:'Heavily armored, hits hard',rate:.4,dmg:1.6,armor:.018},
+ {n:'Nonagon',t:'Reflects part of your damage',rate:.65,reflect:.015},
+ {n:'Decagon',t:'Armored, regrows, and enrages',rate:.7,hp:1.4,armor:.01,regen:.006,rage:1.6}];
+// White enemies have no effect. Colors arrive with prestige: 'from' is the first prestige they appear in.
+const COL=[
+ {n:'Red',h:'#ff4545',from:1,t:'burns you',d:'Hits set you on fire for 4 seconds.'},
+ {n:'Blue',h:'#3d70ff',from:2,t:'slows your attacks',d:'Hits slow your attack speed by 20% for 3 seconds.'},
+ {n:'Green',h:'#3fd45c',from:3,t:'cuts your regeneration',d:'Hits cut your health regeneration by 60% for 4 seconds.'},
+ {n:'Purple',h:'#a15cff',from:4,t:'heals with every hit',d:'Each hit on you restores 2.5% of its health.'},
+ {n:'Gold',h:'#ffb21f',from:1,t:'pays 10x and never attacks',d:'Very rare, shiny and harmless. Break it within 10 seconds for ten times the points.'},
+ {n:'Yellow',h:'#f6ff3d',from:5,t:'makes your attacks misfire',d:'Every third hit makes your next attack misfire.'},
+ {n:'Brown',h:'#a9683a',from:6,t:'smothers your meteor',d:'Your meteor stops charging while it is alive.'},
+ {n:'Pink',h:'#ff7ac8',from:7,t:'steals points',d:'Each hit steals 2% of your points. Break it to get them back.'},
+ {n:'Orange',h:'#ff7d1a',from:8,t:'corrodes your mitigation',d:'Each hit strips 2% mitigation for 5 seconds, up to 10%. It can drop below zero, so you take extra damage.'},
+ {n:'Light blue',h:'#a6e4ff',from:9,t:'splits in two',d:'Breaks into two smaller copies that both attack.'},
+ {n:'Ghost',h:'#fff',from:10,t:'lets shots pass through',d:'Drawn in dots. A quarter of your shots miss it. Meteors always hit.'},
+ {n:'Rainbow',h:'',from:11,t:'has every effect',d:'Every harmful effect at once, though your meteor still charges at half speed. Pays triple points until the endless run, where damage pays instead.'}];
+const RED=0,BLUE=1,GREEN=2,PURPLE=3,GOLD=4,YELLOW=5,BROWN=6,PINK=7,ORANGE=8,SPLIT=9,GHOST=10,RAINBOW=11;
+// Beating a prestige turns its color into a power for the health ring.
+const PERK={[RED]:'Your shots burn for 25% extra damage over time.',[BLUE]:'Your shots slow enemy attacks by 20%.',[GREEN]:'You recover 1% of your health every second.',
+ [PURPLE]:'Each hit restores 0.3% of your health.',[YELLOW]:'One in five enemy attacks misfires.',[BROWN]:'Your meteor charges 50% faster.',[PINK]:'You earn 25% more points.',
+ [ORANGE]:'Each hit makes the enemy take 3% more damage, up to 30%.',[SPLIT]:'A quarter of your shots split into two.',[GHOST]:'15% of enemy hits pass through you, and color effects never stick.',[RAINBOW]:'Every other power at a third of its strength.'};
+const SLOTS=3, unlocked=S=>COL.map((_,i)=>i).filter(i=>i!==GOLD&&COL[i].from<S.pres);
+function fillSlots(S,want=S.slots){
+ const u=unlocked(S),a=[...new Set(Array.isArray(want)?want:[])].filter(c=>u.includes(c)).slice(0,SLOTS);
+ for(const c of u)if(a.length<SLOTS&&!a.includes(c))a.push(c);return a}
+// Slot 0 is the top of the health ring and is lost first. The last slot holds until death.
+const holds=(n,i,f)=>f>(n-1-i)/n;
+const pw=(S,k)=>(S.run.act.includes(k)?1:0)+(S.run.act.includes(RAINBOW)?.33:0);
+const has=(c,k)=>c===k||(c===RAINBOW&&k!==GOLD);
+// Gold starts at 0.25% and the tree takes it to 1%. Only the endless run goes higher.
+const goldRate=S=>S.pres<COL[GOLD].from?0:Math.min(.05,.0025+.00075*lv(S,'gold2')+(endless(S)?.0025:0));
+function pickColor(S){
+ if(!S.pres)return -1;
+ if(Math.random()<goldRate(S))return GOLD;
+ if(endless(S)||S.pres>=COL[RAINBOW].from&&Math.random()<.1)return RAINBOW;
+ if(Math.random()<.25)return -1;
+ const a=COL.map((_,i)=>i).filter(i=>i!==GOLD&&i!==RAINBOW&&COL[i].from<=S.pres);return a[Math.random()*a.length|0]}
+const KILLS=10, HIT=.26, EHIT=.8, STEP=.05, AWAY=8*3600, AUTO=30, AUTOCOST=1000, PB=.1;
+// Prestige 12 is one endless run: every enemy is rainbow, from 10 sides up to 25.
+const END=12, SIDES0=10;
+const EX=['Decagon','Hendecagon','Dodecagon','Tridecagon','Tetradecagon','Pentadecagon','Hexadecagon','Heptadecagon','Octadecagon','Enneadecagon','Icosagon','21-gon','22-gon','23-gon','24-gon','25-gon'].map(n=>({n,t:'',rate:.7}));
+const endless=S=>S.pres>=END, foes=S=>endless(S)?EX:EN, foe=S=>foes(S)[S.run.tier];
+const sides=S=>endless(S)?SIDES0+S.run.tier:S.run.tier+1;
+const bonus=S=>1+PB*S.pres, tough=S=>(1+.15*S.pres+.05*S.pres**2)*(1+.12*Math.min(SLOTS,Math.max(0,S.pres-1)));
+// Enemies toughen with each prestige, and again for each ring power you can hold.
+// The first climb uses a gentler curve. Endless grows with every kill and never levels off.
+const eHp=S=>{const r=S.run,t=r.tier,k=r.k;return endless(S)?EHP*2.7**(t+k/10):10*(S.pres?2.9:HP0)**t*(1+.04*k)*(EN[t].hp||1)*tough(S)};
+const eDmg=S=>{const r=S.run,t=r.tier,k=r.k;return endless(S)?EDM*1.95**(t+k/10):1.8*(S.pres?2.15:DM0)**t*(1+.03*k)*(EN[t].dmg||1)*tough(S)};
+const HP0=2.6, DM0=2, EHP=100, EDM=9;
+// What a whole enemy is worth, as [points, arcs]. Endless pays 80% of it through damage dealt.
+function worth(S){
+ const r=S.run,t=r.tier,k=r.k,c=r.e.col,x=t+k/10,E=endless(S);
+ return[(E?6*2**x:4*2.15**t*(1+.03*k)*(c===RAINBOW?3:1))*(c===GOLD?10:1)*(1+.2*lv(S,'gold'))*(1+.25*pw(S,PINK)),(E?2*1.22**x:t+1)*(1+.15*lv(S,'arc'))]}
+const gap=S=>1-.08*lv(S,'hurry');
+const ST={
+ power:{n:'Power',c:5,g:1.2},
+ speed:{n:'Attack speed',c:8,g:1.27,max:50},
+ health:{n:'Health',c:5,g:1.19},
+ regen:{n:'Regen',c:6,g:1.2},
+ guard:{n:'Mitigation',c:10,g:1.26,max:60},
+ meteor:{n:'Meteor',c:60,g:1.32}};
+const TR={
+ pow:{n:'Power',x:0,y:1,max:20,c:4,g:1.45,d:'+20% attack power per level'},
+ spd:{n:'Tempo',x:1,y:1,max:10,c:5,g:1.6,d:'+8% attack speed per level'},
+ loop:{n:'Loop',x:2,y:1,max:1,c:10,g:1,d:'A new run starts by itself when one ends'},
+ hp:{n:'Vigor',x:3,y:1,max:20,c:4,g:1.45,d:'+20% health per level'},
+ gold:{n:'Bounty',x:4,y:1,max:15,c:5,g:1.5,d:'+20% points per level'},
+ crit:{n:'Crit',x:0,y:2,max:10,c:20,g:1.5,q:'pow',d:'+4% chance to deal double damage per level'},
+ meteor:{n:'Meteor',x:1,y:2,max:1,c:80,g:1,q:'spd',gate:4,d:'Unlocks your fifth stat: a charged strike worth many hits. Tap Meteor to cast it once it is charged'},
+ grd:{n:'Guard',x:3,y:2,max:10,c:15,g:1.5,q:'hp',d:'Start each run with 2 mitigation levels per level'},
+ arc:{n:'Orbit',x:4,y:2,max:10,c:20,g:1.6,q:'gold',d:'+15% arcs per level'},
+ cdm:{n:'Overkill',x:0,y:3,max:10,c:60,g:1.5,q:'crit',d:'+25% critical damage per level'},
+ msz:{n:'Mass',x:1,y:3,max:10,c:60,g:1.5,q:'meteor',d:'+25% meteor damage per level'},
+ head:{n:'Head start',x:2,y:2,max:10,c:2000,g:1.6,q:'loop',d:'Start each run with more points: 50, then triple per level'},
+ reg:{n:'Mend',x:3,y:3,max:10,c:40,g:1.5,q:'grd',d:'Recover 0.3% of health per second per level'},
+ luck:{n:'Windfall',x:4,y:3,max:10,c:60,g:1.5,q:'arc',d:'+4% chance per level that a kill pays triple points'},
+ mcd:{n:'Gravity',x:1,y:4,max:5,c:150,g:1.7,q:'msz',d:'Meteor charges 10% faster per level'},
+ cast:{n:'Autocast',x:2,y:3,max:1,c:10000,g:1,q:'meteor',d:'Casts a ready meteor for you after 3 seconds. Casting it yourself deals 50% more damage'},
+ gold2:{n:'Gold rush',x:4,y:4,max:10,c:200,g:1.6,q:'luck',pres:1,d:'+0.075% chance of a gold enemy per level, on top of 0.25%'},
+ hurry:{n:'Hurry',x:0,y:4,max:10,c:80,g:1.5,q:'cdm',pres:1,d:'The next enemy appears 8% sooner per level. It takes 1 second to start with'},
+ wind:{n:'Second wind',x:3,y:4,max:1,c:400,g:1,q:'reg',d:'Once per run, survive a fatal hit with half your health'}};
+const fresh=()=>({v:2,arcs:0,total:0,tree:{},pres:0,canP:false,own:false,ebest:0,edmg:0,slots:[],seen:0,best:0,runs:0,kills:0,clears:0,auto:true,run:null,t:Date.now()});
+const lv=(S,k)=>S.tree[k]||0;
+const treeCost=(S,k)=>Math.round(TR[k].c*TR[k].g**lv(S,k));
+const treeOpen=(S,k)=>(!TR[k].q||lv(S,TR[k].q)>0)&&S.best>=(TR[k].gate||0)&&S.pres>=(TR[k].pres||0);
+const cost=(S,k,l=S.run.lv[k])=>Math.ceil(ST[k].c*ST[k].g**(k==='guard'?l-2*lv(S,'grd'):l));
+const canStat=(S,k)=>(k!=='meteor'||lv(S,'meteor')>0)&&S.run.lv[k]<(ST[k].max||1e9);
+function derive(S,L=S.run.lv){
+ const B=bonus(S),power=3*1.12**L.power*(1+.2*lv(S,'pow'))*B,health=40*1.12**L.health*(1+.2*lv(S,'hp'))*B;
+ return{power,health,
+ speed:(1+.06*L.speed)*(1+.08*lv(S,'spd'))*B,
+ regen:(.25*L.regen*1.09**L.regen)*B+health*.003*lv(S,'reg'),
+ guard:Math.min(.75,.005*L.guard*B),
+ meteor:power*8*1.15**L.meteor*(1+.25*lv(S,'msz')),
+ mcd:12/(1+.1*lv(S,'mcd'))}}
+function newRun(S){
+ const h=lv(S,'head');
+ S.run={lv:{power:0,speed:0,health:0,regen:0,guard:2*lv(S,'grd'),meteor:0},pts:h?50*3**(h-1):0,tier:0,k:0,arcs:0,time:0,pa:0,mt:0,wait:.6,shots:[],e:null,over:0,wind:lv(S,'wind'),ab:AUTO,side:1,burn:0,bt:0,slow:0,rot:0,zap:0,fizz:0,cor:0,ct:0,id:0,dmg:0,slots:[...S.slots],act:[...S.slots],pn:0};
+ S.run.hp=derive(S).health;S.runs++;}
+function buy(S,k){
+ const r=S.run;if(r.over||!canStat(S,k))return false;
+ const c=cost(S,k);if(r.pts<c)return false;
+ const a=derive(S).health;r.pts-=c;r.lv[k]++;r.hp+=derive(S).health-a;return true;}
+function buyTree(S,k){
+ const c=treeCost(S,k);if(!treeOpen(S,k)||lv(S,k)>=TR[k].max||S.arcs<c)return false;
+ const a=derive(S);S.arcs-=c;S.tree[k]=lv(S,k)+1;
+ if(k==='grd')S.run.lv.guard=Math.min(ST.guard.max,S.run.lv.guard+2);
+ if(k==='wind')S.run.wind=1;
+ if(!S.run.over)S.run.hp+=derive(S).health-a.health;return true;}
+function unlockAuto(S){const r=S.run;if(S.own||r.over||r.pts<AUTOCOST)return false;r.pts-=AUTOCOST;r.ab=AUTO;S.own=S.auto=true;return true}
+// Prestige keeps a share of every arc earned since the last one, spent or not.
+const KEEP=.05;
+function earned(S){let n=S.arcs;for(const k in TR)for(let l=0;l<lv(S,k);l++)n+=Math.round(TR[k].c*TR[k].g**l);return n}
+const carry=S=>Math.floor(earned(S)*KEEP);
+function prestige(S){if(!S.canP||S.pres>=END)return false;const keep=carry(S);S.pres++;S.canP=false;S.tree={};S.arcs=keep;S.slots=fillSlots(S);newRun(S);return true}
+function heal(S,d,fx){const r=S.run,h=Math.min(d,derive(S).health-r.hp);if(h>0){r.hp+=h;fx('heal',h)}}
+// Arcs are only banked here, when a run ends.
+function endRun(S,won,fx){if(endless(S))S.edmg=Math.max(S.edmg,S.run.dmg);if(won){S.clears++;S.canP=true;S.run.arcs+=500*(1+.15*lv(S,'arc'))}S.arcs+=S.run.arcs;S.total+=S.run.arcs;S.run.over=won?2:1;S.run.wait=5;S.run.shots=[];fx('end',won);}
+// A splitter leaves two halves, fought one after the other. Only the last one counts as the kill.
+function split(S,fx){
+ const r=S.run,e=r.e,first=!e.half,h=first?e.max*.4:e.max;
+ r.shots=r.shots.filter(s=>s.w==='e');
+ r.e={hp:h,max:h,base:e.base,n:0,a:.2,age:0,col:e.col,stole:e.stole,id:++r.id,half:1,twin:first};fx('split',first)}
+function kill(S,fx){
+ const r=S.run,q=r.e;if(has(q.col,SPLIT)&&(!q.half||q.twin)){split(S,fx);return}
+ const t=r.tier,luck=Math.random()<.04*lv(S,'luck');
+ const[P,A]=worth(S),sh=endless(S)?.2:1,p=P*sh*(luck?3:1),a=A*sh;
+ r.pts+=p+(r.e.stole||0);r.arcs+=a;S.kills++;r.shots=r.shots.filter(s=>s.w==='e');r.e=null;r.wait=gap(S);
+ heal(S,derive(S).health*.04,fx);
+ fx('kill',{t,p,luck,c:q.col});
+ if(++r.k>=KILLS){
+  if(endless(S)){if(t===EX.length-1)return}
+  else if(t===EN.length-1){endRun(S,true,fx);return}
+  r.k=0;r.tier++;
+  if(endless(S)){if(sides(S)>S.ebest){S.ebest=sides(S);fx('new',r.tier)}}
+  else if(r.tier>S.best){S.best=r.tier;fx('new',r.tier)}
+ }}
+function damage(S,d){
+ const r=S.run,e=r.e,dealt=Math.min(d,e.hp);r.dmg+=dealt;
+ if(endless(S)){const[P,A]=worth(S),f=.8*dealt/e.base;r.pts+=P*f;r.arcs+=A*f}
+ e.hp-=d}
+// Burning from the red power. Returns true if it finished the enemy.
+function smolder(S,dt,fx){
+ const e=S.run.e;if(!(e.fire>0))return false;
+ const d=Math.min(e.fire,Math.max(e.fire*dt,e.max*1e-5));e.fire-=d;damage(S,d);if(e.hp>0)return false;kill(S,fx);return true}
+function hitEnemy(S,d,big,fx,crit){
+ const r=S.run,e=r.e,E=foe(S);if(!e)return;
+ e.n++;
+ if(!big&&has(e.col,GHOST)&&Math.random()<.25){fx('miss');return}
+ if(!big&&E.block&&e.n%E.block===0){fx('block');return}
+ if(E.armor)d=Math.max(d*.3,d-e.max*E.armor);
+
+ if(e.frail)d*=1+.03*e.frail*pw(S,ORANGE);
+ if(pw(S,ORANGE))e.frail=Math.min(10,(e.frail||0)+1);
+ damage(S,d);fx('hit',{d,big,crit});
+ if(!big&&pw(S,RED))e.fire=(e.fire||0)+d*.25*pw(S,RED);
+ if(pw(S,BLUE)){e.slow=3;e.slowBy=.2*pw(S,BLUE)}
+ if(pw(S,PURPLE))heal(S,derive(S).health*.003*pw(S,PURPLE),fx);
+ if(E.reflect&&!big)hurt(S,Math.min(d*E.reflect,derive(S).health*.02),fx,true);
+ if(!r.over&&e.hp<=0)kill(S,fx);}
+function hurt(S,d,fx,quiet){
+ const r=S.run;r.hp-=d;fx(quiet?'chip':'hurt',d);
+ if(r.hp<=0){if(r.wind){r.wind=0;r.hp=derive(S).health/2;fx('wind')}else{r.hp=0;endRun(S,false,fx)}}}
+function cast(S,manual,fx){
+ const r=S.run,D=derive(S);if(r.over||!r.e||!lv(S,'meteor')||r.mt<D.mcd)return false;
+ r.mt=0;r.shots.push({w:'m',t:.5,d:D.meteor*(manual?1.5:1)});fx('cast');return true;}
+function step(S,dt,fx){
+ const r=S.run;
+ if(r.over){r.wait-=dt;if(lv(S,'loop')&&r.wait<=0){newRun(S);fx('start')}return}
+ const D=derive(S);r.time+=dt;
+ {const n=r.slots.length,a=r.slots.filter((c,i)=>holds(n,i,r.hp/D.health));
+  for(const c of r.act)if(!a.includes(c))fx('lost',c);for(const c of a)if(!r.act.includes(c))fx('back',c);r.act=a}
+ heal(S,(D.regen+D.health*.01*pw(S,GREEN))*(r.rot>0?.4:1)*dt,fx);
+ if(r.bt>0){r.bt-=dt;hurt(S,r.burn*dt,fx,true);if(r.over)return}
+ r.slow-=dt;r.rot-=dt;r.ct-=dt;
+ // Every 30 seconds auto-buy spends what it can, cheapest stat first.
+ if(S.own&&S.auto&&(r.ab-=dt)<=0){r.ab=AUTO;
+  for(let i=0;i<500;i++){const k=Object.keys(ST).filter(k=>canStat(S,k)).sort((a,b)=>cost(S,a)-cost(S,b))[0];if(!k||!buy(S,k))break}}
+ if(lv(S,'meteor'))r.mt=Math.min(D.mcd+3,r.mt+dt*(!r.e?1:r.e.col===BROWN?0:r.e.col===RAINBOW?.5:1)*(1+.5*pw(S,BROWN)));
+ const e=r.e,E=foe(S);
+ if(!e){if((r.wait-=dt)<=0){const h=eHp(S);r.e={hp:h,max:h,base:h,n:0,a:.4,age:0,col:pickColor(S),stole:0,id:++r.id};fx('spawn')}}
+ else if(!smolder(S,dt,fx)){
+  e.age+=dt;e.slow=(e.slow||0)-dt;if(e.col===GOLD&&e.age>10){r.e=null;r.wait=gap(S);r.shots=[];fx('flee');return}
+  if(E.regen)e.hp=Math.min(e.max,e.hp+e.max*E.regen*dt);
+  r.pa+=D.speed*(r.slow>0?.8:1)*dt;
+  while(r.pa>=1){r.pa--;if(r.fizz){r.fizz=0;fx('fizz');continue}const c=Math.random()<.04*lv(S,'crit');const o={w:'p',t:HIT,c,col:r.act.length?r.act[r.pn++%r.act.length]:-1,d:D.power*(c?2+.25*lv(S,'cdm'):1)};r.shots.push(o);if(Math.random()<.25*pw(S,SPLIT))r.shots.push({...o,t:HIT+.05,off:1})}
+  if(e.col!==GOLD)e.a+=(e.slow>0?1-e.slowBy:1)*(e.twin?2:1)*E.rate*(E.rage&&e.hp<e.max/2?E.rage:1)*dt;
+  // Long fights turn deadly, so a stalemate always ends.
+  while(e.a>=1){e.a--;if(Math.random()<.2*pw(S,YELLOW)){fx('dud');continue}r.side=-r.side;r.shots.push({w:'e',t:EHIT,side:r.side,col:e.col,from:e.id,pierce:E.pierce||0,d:(e.half?.5:1)*eDmg(S)*1.04**Math.max(0,e.age-20)})}
+  if(lv(S,'cast')&&r.mt>=D.mcd+3)cast(S,false,fx)}
+ for(const s of [...r.shots]){
+  if((s.t-=dt)>0)continue;
+  const i=r.shots.indexOf(s);if(i<0)continue;r.shots.splice(i,1);
+  if(s.w==='e'){if(Math.random()<.15*pw(S,GHOST)){fx('dodge');continue}
+   if(r.act.includes(GHOST))s.col=-1;const G=D.guard-(r.ct>0?.02*r.cor:0),d=s.d*(1-(G>0?G*(1-s.pierce):G));
+   if(has(s.col,RED)){r.burn=Math.max(r.bt>0?r.burn:0,d*.1);r.bt=4}
+   if(has(s.col,ORANGE)){r.cor=r.ct>0?Math.min(5,r.cor+1):1;r.ct=5}
+   if(has(s.col,BLUE))r.slow=3;if(has(s.col,GREEN))r.rot=4;
+   if(has(s.col,YELLOW)&&++r.zap%3===0)r.fizz=1;
+   if(r.e&&r.e.id===s.from){ // only while the enemy that fired is still standing
+    if(has(s.col,PURPLE))r.e.hp=Math.min(r.e.max,r.e.hp+r.e.max*.025);
+    if(has(s.col,PINK)){const x=r.pts*.02;r.pts-=x;r.e.stole+=x;if(x>=1)fx('steal',x)}}
+   hurt(S,d,fx)}
+  else hitEnemy(S,s.d,s.w==='m',fx,s.c);
+  if(r.over)break}}
+/*END*/
+
+const $=i=>document.getElementById(i),KEY='dot-v-lines';
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+const fmt=n=>{if(n<1000)return String(n<10&&n%1?Math.round(n*10)/10:Math.floor(n));const u=['K','M','B','T','Qa','Qi'];let i=-1;while(n>=1000&&i<5){n/=1000;i++}return n>=1e4?n.toExponential(2)+u[i]:(n<10?n.toFixed(2):n<100?n.toFixed(1):Math.floor(n))+u[i]};
+// Anything loaded (old save or pasted code) is rebuilt field by field.
+function clean(o){
+ if(!o||typeof o!=='object'||(o.v!==1&&o.v!==2))return null;
+ const S=fresh(),num=(x,d=0,m=1e300)=>typeof x==='number'&&isFinite(x)&&x>=0?Math.min(x,m):d;
+ for(const k of['arcs','total','runs','kills','clears'])S[k]=num(o[k]);
+ S.best=Math.floor(num(o.best,0,9));S.auto=o.auto!==false;S.pres=Math.floor(num(o.pres,0,END));S.ebest=Math.floor(num(o.ebest,0,25));S.edmg=num(o.edmg);S.slots=fillSlots(S,o.slots);S.seen=Math.floor(num(o.seen,0,99));
+ // Version 1 kept auto-buy in the tree and had no prestige.
+ S.own=o.own===true||o.tree?.auto>0;S.canP=S.pres<END&&(o.v===1?S.clears>0:o.canP===true);S.t=num(o.t,Date.now(),Date.now());
+ for(const k in TR)S.tree[k]=Math.floor(num(o.tree?.[k],0,TR[k].max));
+ const r=o.run;newRun(S);S.runs=Math.max(1,num(o.runs));
+ if(r&&!r.over){const R=S.run;for(const k in ST)R.lv[k]=Math.floor(num(r.lv?.[k],R.lv[k],ST[k].max||2000));
+  R.tier=Math.floor(num(r.tier,0,foes(S).length-1));R.k=Math.floor(num(r.k,0,endless(S)&&R.tier===EX.length-1?1e6:9));for(const k of['dmg','pts','arcs','time','mt'])R[k]=num(r[k]);R.ab=num(r.ab,AUTO,AUTO)||AUTO;
+  if(o.v===1)R.arcs=0; // already banked by version 1
+  R.hp=Math.min(derive(S).health,num(r.hp)||1);R.wind=Math.min(R.wind,num(r.wind));R.slots=fillSlots(S,r.slots);R.act=[...R.slots]}
+ return S}
+let S,stop=false,q=1,view='',sheet=false,sel='pow',toastT=0,wipeT=0,last=0,acc=0,ui=0;
+const store=()=>{if(stop)return;S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{$('smsg').textContent='This browser is blocking saves. Copy your code to keep progress.'}};
+const toast=m=>{$('toast').textContent=m;$('toast').hidden=false;toastT=performance.now()+3500};
+
+// ---- Drawing ----
+const cv=$('cv'),g=cv.getContext('2d');let W=0,H=0,now=0,bits=[],nums=[],shake=0,flash=0,ouch=0,rings=[],spawnT=0;
+const ro=new ResizeObserver(()=>{const d=Math.min(3,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;$('arena').classList.toggle('mini',small());g.setTransform(d,0,0,d,0,0)});ro.observe(cv);
+const small=()=>H<430;
+const ER=()=>Math.min(W*.2,H*.13,95),EY=()=>(small()?70:138)+ER(),PY=()=>H*(small()?.76:.78),PR=()=>small()?16:26;
+// Edges of a shape with n sides, as [x1,y1,x2,y2] on a unit circle.
+function edges(n){
+ if(n===1)return[[-1,0,1,0]];if(n===2)return[[-.9,-.6,0,.6],[0,.6,.9,-.6]];
+ const p=[...Array(n)].map((_,i)=>{const a=Math.PI/2+i*2*Math.PI/n;return[Math.cos(a),Math.sin(a)]});
+ return p.map((a,i)=>[...a,...p[(i+1)%n]])}
+const EDG=[...Array(25)].map((_,i)=>edges(i+1));
+const spin=t=>calm.matches?0:t<2?Math.sin(now*1.3)*.09:t===3?Math.PI/4+Math.sin(now*.6)*.25:now*Math.min(.5,.18+.03*t);
+let twinT=0,slideT=0,ringF=1,enF=1,enId=0;
+let took=0,healed=0,tick=0;
+// Rainbow enemies run through every hue, a different one per side.
+const hue=(c,i=0,n=8)=>c<0?'#fff':c===RAINBOW?`hsl(${(now*140+i*360/n)%360|0} 100% 66%)`:COL[c].h;
+const tint=i=>S.run.e?hue(S.run.e.col,i):'#fff';
+const fx=(w,x)=>{
+ const ex=W/2,ey=EY(),R=ER();
+ if(w==='hit'){flash=.07;nums.push({x:ex+(S.run.e?.col===GOLD?(Math.random()<.5?-1:1)*R*1.3:(Math.random()-.5)*R*1.6),y:ey+R*.15,t:.8,s:fmt(x.d),b:x.big||x.crit});
+  if(x.big){shake=.4;rings.push({x:ex,y:ey,r:R*.4,t:.6});spray(ex,ey,14)}else spray(ex,ey+R*.6,2)}
+ if(w==='block')nums.push({x:ex,y:ey+R+6,t:.8,s:'blocked'});
+ if(w==='chip')took+=x;if(w==='heal')healed+=x;
+ if(w==='hurt'){pop(-1,x);ouch=.22;shake=Math.max(shake,.12)}
+ if(w==='kill'){spray(ex,ey,10+x.t*3,x.c);nums.push({x:ex,y:ey,t:1.1,s:'+'+fmt(x.p),b:1})}
+ if(w==='spawn')spawnT=.35;
+ if(w==='lost'||w==='back')nums.push({x:W/2,y:PY()-PR()-22,t:1.3,s:COL[x].n+(w==='lost'?' lost':' back'),c:COL[x].h||'#fff'});
+ if(w==='dodge')nums.push({x:W/2+(Math.random()-.5)*30,y:PY()-PR()-18,t:.8,s:'passed through'});
+ if(w==='dud')nums.push({x:ex,y:ey+R+10,t:.8,s:'misfire'});
+ if(w==='miss')nums.push({x:ex+(Math.random()-.5)*R,y:ey-R*.3,t:.7,s:'missed'});
+ if(w==='split'){spray(ex,ey,10);if(x)twinT=.3;else slideT=.25}
+ if(w==='flee')toast('The gold one got away');
+ if(w==='fizz')nums.push({x:W/2,y:PY()-PR()-18,t:1,s:'misfire'});
+ if(w==='steal')nums.push({x:W/2+PR()+56,y:PY()-PR()-8,t:1,s:'\u2212'+fmt(x)+' pts'});
+ if(w==='wind'){rings.push({x:W/2,y:PY(),r:20,t:.8});toast('Second wind')}
+ if(w==='new')toast(x===4&&!S.pres&&!lv(S,'meteor')?'Pentagon reached. A new branch opened in the tree: Meteor':foes(S)[x].n+' reached');
+ if(w==='end'){bits=[];if(!x)spray(W/2,PY(),20,-1);store();paint()}
+ if(w==='start')paint()};
+// Damage pops up left of the health ring, healing on the right.
+const pop=(side,v)=>nums.push({x:W/2+side*(PR()+46),y:PY()+12,t:1,s:(side<0?'\u2212':'+')+fmt(Math.max(.1,v)),b:0});
+// Pieces take the color passed in, or the current enemy's.
+function spray(x,y,n,col=S.run.e?S.run.e.col:-1){if(calm.matches||bits.length>150)return;for(let i=0;i<n;i++){const a=Math.random()*7,v=60+Math.random()*200;bits.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,a:Math.random()*7,w:(Math.random()-.5)*12,c:hue(col,i),l:5+Math.random()*13,t:.7})}}
+const seg=(a,b,c,d)=>{g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()};
+const disc=(x,y,r)=>{g.beginPath();g.arc(x,y,Math.max(0,r),0,7);g.fill()};
+// One enemy, centered on x,y. Also used at any size for halves.
+function shape(x,y,k,frac,t,c,R){
+ const n=t+1,E=EDG[t],gold=c===GOLD,ghost=c===GHOST;
+ g.save();g.translate(x,y);g.scale(k,k);g.rotate(spin(t));
+ g.strokeStyle='#333';g.lineWidth=2;for(const s of E)seg(...s.map(v=>v*R));
+ let shine=null;
+ if(gold){ // polished metal: a bright band sweeps across
+  const p=calm.matches?.5:(now*.75%1.9)-.4,cl=v=>Math.max(0,Math.min(1,v));
+  shine=g.createLinearGradient(-R,-R*.6,R,R*.6);
+  for(const[o,h]of[[0,'#e88f00'],[cl(p-.2),'#ffb21f'],[cl(p),'#fffdf0'],[cl(p+.2),'#ffb21f'],[1,'#e88f00']])shine.addColorStop(o,h)}
+ if(ghost){g.setLineDash([1,11]);g.globalAlpha=calm.matches?.9:.7+.3*Math.sin(now*3)}
+ const left=frac*n;
+ for(const wide of gold?[1,0]:[0])E.forEach((s,i)=>{
+  const f=Math.min(1,left-i);if(f<=0)return;const[x1,y1,x2,y2]=s.map(v=>v*R);
+  g.strokeStyle=shine||hue(c,i,n);g.lineWidth=wide?20:(flash>0?10:gold?8:6);if(wide)g.globalAlpha=.22;
+  if(n===1)seg(x1*f,y1,x2*f,y2);else seg(x1,y1,x1+(x2-x1)*f,y1+(y2-y1)*f);if(wide)g.globalAlpha=1});
+ g.setLineDash([]);g.globalAlpha=1;
+ if(!endless(S)&&EN[t].armor){g.strokeStyle='#777';g.lineWidth=2;E.forEach(s=>seg(...s.map(v=>v*R*.78)))}
+ g.restore();
+ if(gold){g.fillStyle='#fffbe0';
+  for(let i=0;i<7;i++){const w=calm.matches?.7:Math.sin(now*2.6+i*2.1);if(w<=0)continue;
+   const a=i*2.4,q=R*(.85+.3*(i%3)/2),X=x+Math.cos(a)*q,Y=y+Math.sin(a)*q*(n===1?.45:1),z=w*R*.17;
+   g.beginPath();for(let j=0;j<8;j++){const b=j*Math.PI/4,l=j%2?z*.2:z;g.lineTo(X+Math.cos(b)*l,Y+Math.sin(b)*l)}g.fill()}}}
+// The health ring: 'f' is how full it is, 'a' the colors from first lost to last.
+function ring(cx,cy,rr,f,a,w){
+ const n=a.length||1,A=v=>-Math.PI/2-v*Math.PI*2,arc=(lo,hi)=>{if(hi<=lo)return;g.beginPath();g.arc(cx,cy,rr,A(hi),A(lo));g.stroke()};
+ g.save();g.lineCap='butt';g.lineWidth=w;
+ for(let i=0;i<n;i++){const c=a.length?a[i]:-1,lo=(n-1-i)/n,hi=(n-i)/n,m=n>1?.008:0;
+  g.strokeStyle='#3d3d3d';arc(lo+m,hi-m);
+  const N=c===RAINBOW?16:1;for(let j=0;j<N;j++){const l=lo+m+(hi-lo-2*m)*j/N,h=lo+m+(hi-lo-2*m)*(j+1)/N;
+   g.strokeStyle=c===RAINBOW?`hsl(${j*360/N} 100% 64%)`:hue(c);
+   if(c===GHOST)g.setLineDash([w*.7,w*.45]);
+   g.globalAlpha=.25;arc(l,h);g.globalAlpha=1;arc(l,Math.min(h,f));g.setLineDash([])}}
+ g.restore()}
+// Fire from the red power burns along the sides that are still standing.
+let flames=[],due=0;
+function kindle(x,y,R,frac,t,dt){
+ const E=EDG[t],n=E.length,left=frac*n,a=spin(t),C=Math.cos(a),Z=Math.sin(a),lit=Math.max(1,Math.ceil(left));
+ const at=u=>{const i=Math.min(lit-1,u*left|0),[x1,y1,x2,y2]=E[i],f=u*left-i,m=n===1?u*2-1:f;
+  const px=n===1?x1*-m*frac:x1+(x2-x1)*m,py=y1+(y2-y1)*m;return[x+(px*C-py*Z)*R,y+(px*Z+py*C)*R]};
+ if(calm.matches){g.fillStyle=COL[RED].h;for(let i=0;i<8;i++){const[X,Y]=at((i+.5)/8);g.fillRect(X-1,Y-12,2.5,8)}return}
+ for(due+=dt*45;due>=1;due--){const[X,Y]=at(Math.random());if(flames.length<90)flames.push({x:X,y:Y,vx:(Math.random()-.5)*16,vy:-34-Math.random()*44,t:.5,r:R>50?3+Math.random()*3:2+Math.random()*2})}}
+function fire(dt){
+ flames=flames.filter(o=>(o.t-=dt)>0);
+ for(const o of flames){o.x+=o.vx*dt;o.y+=o.vy*dt;const f=o.t/.5,q=o.r*f;g.globalAlpha=Math.min(1,f*1.4);
+  g.strokeStyle=COL[RED].h;g.lineWidth=2.5;seg(o.x,o.y,o.x,o.y-o.r*2.4*f)}
+ g.globalAlpha=1}
+// Shot art. 'left' is seconds until impact, already smoothed between simulation steps.
+const glow=(x,y,rad,c,a)=>{const G=g.createRadialGradient(x,y,0,x,y,rad);G.addColorStop(0,c);G.addColorStop(1,'transparent');g.globalAlpha=a;g.fillStyle=G;disc(x,y,rad);g.globalAlpha=1};
+function bullet(cx,left,y0,y1,crit,h){
+ const p=Math.max(0,Math.min(1,1-left/HIT)),y=y0+(y1-y0)*p,w=crit?8:5,len=Math.min(y0-y,crit?80:58);
+ if(len>1){const G=g.createLinearGradient(0,y,0,y+len);G.addColorStop(0,h);G.addColorStop(1,'transparent');
+  g.fillStyle=G;g.beginPath();g.moveTo(cx-w,y);g.quadraticCurveTo(cx-w*.6,y+len*.5,cx,y+len);g.quadraticCurveTo(cx+w*.6,y+len*.5,cx+w,y);g.fill()}
+ glow(cx,y,w*3.4,h,.4);g.fillStyle='#fff';disc(cx,y,w)}
+function rotor(cx,left,side,c,X,Y,L){
+ const u=Math.max(0,Math.min(1,1-left/EHIT)),B=(P,t)=>(1-t)**3*P[0]+3*(1-t)**2*t*P[1]+3*(1-t)*t*t*P[2]+t**3*P[3];
+ const at=t=>[cx+side*B(X,t),B(Y,t)],[x,y]=at(u),h=hue(c);
+ g.strokeStyle=h;g.lineCap='butt'; // flight trail, thinning toward the tail
+ for(let i=0;i<9;i++){const a=u-i*.016,b=a-.018;if(b<0)break;g.globalAlpha=.34*(1-i/9);g.lineWidth=5*(1-i/9)+.5;seg(...at(a),...at(b))}
+ g.globalAlpha=1;g.lineCap='round';glow(x,y,L*1.7,h,.3);
+ g.save();g.translate(x,y);g.fillStyle=h;
+ const spin=calm.matches?.6:side*u*EHIT*21;g.rotate(spin);
+ if(!calm.matches)for(let i=0;i<8;i++){g.globalAlpha=.3*(1-i/8);const a=-side*i*.15,b=-side*(i+1)*.15; // swept blur behind each blade
+  for(const o of[0,Math.PI]){g.beginPath();g.moveTo(0,0);g.arc(0,0,L,o+Math.min(a,b),o+Math.max(a,b));g.fill()}}
+ g.globalAlpha=1;g.beginPath();g.moveTo(-L,-1.1);g.quadraticCurveTo(-L*.4,-3.4,0,-2.6);g.quadraticCurveTo(L*.4,-3.4,L,-1.1);g.lineTo(L,1.1);g.quadraticCurveTo(L*.4,3.4,0,2.6);g.quadraticCurveTo(-L*.4,3.4,-L,1.1);g.fill();
+ g.fillStyle='#fff';disc(0,0,2.6);g.restore()}
+function draw(dt){
+ const r=S.run,cx=W/2,ey=EY(),py=PY(),R=ER(),pr=PR();
+ g.fillStyle='#000';g.fillRect(0,0,W,H);g.save();
+ if(shake>0){shake-=dt;if(!calm.matches)g.translate((Math.random()-.5)*shake*26,(Math.random()-.5)*shake*26)}
+ g.lineCap='round';
+ twinT-=dt;slideT-=dt;
+ if(r.e){
+  const e=r.e,t=sides(S)-1,k=spawnT>0?1-spawnT/.35:1,y=ey+(calm.matches?0:Math.sin(now*2)*4);spawnT-=dt;
+  // Health drains smoothly rather than in jumps.
+  if(enId!==e.id){enId=e.id;enF=1}enF+=(e.hp/e.max-enF)*Math.min(1,dt*16);
+  let x=cx;
+  if(e.half){const o=R*.62*(e.twin?1-Math.max(0,twinT)/.3:Math.max(0,slideT)/.25);
+   x=cx+(e.twin?-o:o);shape(x,y,.55,enF,t,e.col,R);if(e.twin)shape(cx+o,y,.55,1,t,e.col,R)}
+  else shape(cx,y,k,enF,t,e.col,R);
+  g.textAlign='center';g.fillStyle='#fff';g.font=`500 ${small()?16:20}px Jost,sans-serif`;g.fillText(fmt(Math.ceil(e.hp)),cx,ey-R-(small()?9:16));
+  if(e.fire>e.max*.002){const h=e.half?.55:k;kindle(x,y,h*R,enF,t,dt)}
+  if(e.col===GOLD){const o=t<2?R*.5+(t?R*.35:0):0;g.fillStyle='#ffd77a';g.font=`600 ${Math.round(R*.42)}px Jost,sans-serif`;g.fillText('10x',cx,y+o+R*.1);g.font='500 14px Jost,sans-serif';g.fillText(Math.max(0,Math.ceil(10-e.age))+'s left',cx,y+o+R*.1+18)}}
+ fire(dt);flash-=dt;
+ for(const s of r.shots){
+  const left=s.t-acc; // carry motion on between simulation steps
+  if(s.w==='m'){const p=Math.max(0,Math.min(1,1-left/.5)),x=cx+(1-p)*W*.4,y=-40+(ey+40)*p,q=R*.42,dx=W*.4,dy=-(ey+40),l=Math.hypot(dx,dy),ux=dx/l,uy=dy/l;
+   const G=g.createLinearGradient(x,y,x+ux*q*5,y+uy*q*5);G.addColorStop(0,'rgba(255,255,255,.7)');G.addColorStop(1,'rgba(255,255,255,0)');
+   g.fillStyle=G;g.beginPath();g.moveTo(x-uy*q,y+ux*q);g.lineTo(x+ux*q*5,y+uy*q*5);g.lineTo(x+uy*q,y-ux*q);g.fill();glow(x,y,q*2,'#fff',.4);g.fillStyle='#fff';disc(x,y,q);continue}
+  if(s.w==='p')bullet(cx+(s.off?9:0),left,py-pr,ey+R*.5,s.c,hue(s.col));
+  else{const w=Math.min(W*.5,340);rotor(cx,left,s.side,s.col,[R*.7,w,w,pr+10],[ey,ey+(py-ey)*.1,py,py],small()?11:16)}}
+ // The dot. Its eyes watch the enemy and shut when it is hit.
+ if(r.over!==1){
+  const D=derive(S),by=py+(calm.matches?0:Math.sin(now*3)*2),f=ringF+=(Math.max(0,r.hp/D.health)-ringF)*Math.min(1,dt*14);
+  g.fillStyle=ouch>0?'#999':'#fff';disc(cx,by,pr);
+  // Health is a ring that empties clockwise, with the number under it.
+  const rr=pr+(small()?7:10),ny=py+rr+(small()?19:26);
+  ring(cx,by,rr,f,r.slots,small()?5:7);
+  g.lineCap='round';g.textAlign='center';g.font=`500 ${small()?14:18}px Jost,sans-serif`;g.fillText(fmt(Math.ceil(r.hp))+' / '+fmt(D.health),cx,ny);
+  const fxs=[[r.bt,RED,'Burning'],[r.slow,BLUE,'Slowed'],[r.rot,GREEN,'Regen cut'],[r.ct,ORANGE,'Corroded']].filter(a=>a[0]>0);
+  g.font='500 14px Jost,sans-serif';if(fxs.length>3){g.fillStyle=hue(RAINBOW);g.fillText('Every effect',cx,ny+(small()?16:22))}else fxs.forEach((a,i)=>{g.fillStyle=COL[a[1]].h;g.fillText(a[2],cx+(i-(fxs.length-1)/2)*72,ny+(small()?16:22))});
+  const shut=ouch>0||now%4<.13;
+  for(const d of[-1,1]){const x=cx+d*pr*.34,y=by-pr*.32;if(shut){g.strokeStyle='#000';g.lineWidth=2.5;seg(x-pr*.14,y,x+pr*.14,y)}else{g.fillStyle='#000';g.beginPath();g.ellipse(x,y,pr*.12,pr*.22,0,0,7);g.fill()}}}
+ ouch-=dt;
+ if((tick+=dt)>1){tick=0;if(took>0)pop(-1,took);if(healed>0)pop(1,healed);took=healed=0}
+ g.strokeStyle='#fff';
+ rings=rings.filter(o=>(o.t-=dt)>0);for(const o of rings){o.r+=dt*320;g.globalAlpha=Math.min(1,o.t*2);g.lineWidth=4;g.beginPath();g.arc(o.x,o.y,o.r,0,7);g.stroke()}
+ bits=bits.filter(o=>(o.t-=dt)>0);g.lineWidth=2.5;
+ for(const o of bits){o.x+=o.vx*dt;o.y+=o.vy*dt;o.vy+=260*dt;o.a+=o.w*dt;g.globalAlpha=Math.min(1,o.t*2);g.strokeStyle=o.c;const c=Math.cos(o.a)*o.l/2,s=Math.sin(o.a)*o.l/2;seg(o.x-c,o.y-s,o.x+c,o.y+s)}
+ nums=nums.filter(o=>(o.t-=dt)>0).slice(-24);g.textAlign='center';g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=4;
+ for(const o of nums){o.y-=dt*46;g.globalAlpha=Math.min(1,o.t*2.5);g.font=(o.b?'600 24px':'500 16px')+' Jost,sans-serif';g.fillStyle=o.c||'#fff';g.strokeText(o.s,o.x,o.y);g.fillText(o.s,o.x,o.y)}
+ g.globalAlpha=1;g.restore()}
+
+// ---- Prestige sequence: about five seconds, tap to skip. The game waits underneath. ----
+let cine=null;
+function startCine(){flames=[];cine={t:calm.matches?2.3:0,boom:false};bits=[];nums=[];rings=[];$('game').classList.add('cine');$('game').inert=false}
+function endCine(){cine=null;ringF=1;$('game').classList.remove('cine');acc=0;paint()}
+function drawCine(dt){
+ const c=cine,t=c.t+=dt,cx=W/2,cy=H*.56,pr=PR()*1.25,n=S.slots.length,neu=COL.findIndex(o=>o.from===S.pres-1&&o.n!=='Gold'),foeC=COL.findIndex(o=>o.from===Math.min(S.pres,RAINBOW)&&o.n!=='Gold');
+ const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+ g.fillStyle='#000';g.fillRect(0,0,W,H);g.lineCap='round';g.textAlign='center';
+ const face=k=>{g.fillStyle='#fff';disc(cx,cy,pr*k);g.fillStyle='#000';for(const d of[-1,1]){g.beginPath();g.ellipse(cx+d*pr*.34*k,cy-pr*.32*k,pr*.12*k,pr*.22*k,0,0,7);g.fill()}};
+ if(t<1.9){ // every side of all ten shapes spirals in
+  let i=0;EDG.slice(0,10).forEach((E,s)=>E.forEach((_,j)=>{const o=i++,p=ease((t-o*.012)/1.15);if(p>=1)return;
+   const a=o*2.4+p*5,q=(1-p)*Math.max(W,H)*(.35+.03*s),l=(1-p*.7)*26,x=cx+Math.cos(a)*q,y=cy+Math.sin(a)*q,b=a+1.2+t*4;
+   g.globalAlpha=Math.min(1,t*4);g.strokeStyle=neu>=0?hue(neu,j,E.length):'#fff';g.lineWidth=3.5;seg(x-Math.cos(b)*l/2,y-Math.sin(b)*l/2,x+Math.cos(b)*l/2,y+Math.sin(b)*l/2)}));
+  g.globalAlpha=1;const k=t<1.45?1+.12*ease(t/1.45):1.12*(1-ease((t-1.45)/.4));face(k);if(k<.1){g.fillStyle='#fff';disc(cx,cy,3)}return}
+ if(t<2.3){g.fillStyle='#fff';disc(cx,cy,2.5);return}
+ if(!c.boom){c.boom=true;if(!calm.matches){for(const q of[4,-40,-90])rings.push({x:cx,y:cy,r:q,t:1});spray(cx,cy,40,neu)}}
+ rings=rings.filter(o=>(o.t-=dt)>0);for(const o of rings){o.r+=dt*420;if(o.r<=0)continue;g.strokeStyle=neu>=0?hue(neu):'#fff';g.globalAlpha=o.t;g.lineWidth=5;g.beginPath();g.arc(o.x,o.y,o.r,0,7);g.stroke()}g.globalAlpha=1;
+ const b=t-2.3,k=calm.matches?1:b<.35?1.25*ease(b/.35):1+.25*(1-ease((b-.35)/.3));face(k);
+ // Old colors are already there; the new one pours in.
+ if(b>.35){if(n)ring(cx,cy,pr+13,ease((b-.4)/1),S.slots,9);else ring(cx,cy,pr+13,ease((b-.4)/1),[],9)}
+ const text=(s,y,px,col,a,w=500)=>{g.globalAlpha=ease(a);g.fillStyle=col;let z=px;do g.font=`${w} ${z}px Jost,sans-serif`;while(g.measureText(s).width>W-28&&--z>11);g.fillText(s,cx,y);g.globalAlpha=1};
+ text(S.pres===END?'Prestige 12: endless':'Prestige '+S.pres,cy+pr+68,34,'#fff',(b-.3)/.3);
+ text('+10% to every stat',cy+pr+94,17,'#fff',(b-.6)/.3);
+ if(neu>=0){text(COL[neu].n+(S.slots.includes(neu)?' joins your ring':' power unlocked'),cy+pr+126,19,COL[neu].h||'#fff',(b-1)/.3,600);text(PERK[neu],cy+pr+148,15,'#fff',(b-1)/.3)}
+ if(b>1.5){const f=ease((b-1.5)/.9),R=ER()*.8,y=Math.max(R+44,H*.2);shape(cx,y,1,f,sides(S)-1,foeC,R);
+  text(S.pres===END?'No end from here':'New enemy: '+COL[foeC].n.toLowerCase(),y-R-16,17,COL[foeC].h||'#fff',(b-1.8)/.3)}
+ text('Tap to continue',H-14,14,'#a3a3a3',(b-2.2)/.3);
+ if(b>5)endCine()}
+
+// ---- Panels ----
+$('ladder').innerHTML=EDG.slice(0,10).map((E,i)=>`<svg viewBox="-13 -13 26 26"><path d="${E.map(s=>`M${s.slice(0,2).map(v=>v*(i===3?11.5:11))}L${s.slice(2).map(v=>v*(i===3?11.5:11))}`).join('')}"${i===3?' transform="rotate(45)"':''}/></svg>`).join('');
+$('pips').innerHTML='<i></i>'.repeat(KILLS);
+$('stats').innerHTML=Object.keys(ST).map((k,i)=>`<button id="s-${k}" title="Key ${i+1}"><b>${ST[k].n}</b><b></b><span></span><span></span></button>`).join('');
+const X=k=>10+TR[k].x*20,Y=k=>388-TR[k].y*90;
+$('tree').querySelector('svg').innerHTML=Object.keys(TR).map(k=>{const p=TR[k].q;return`<line id="l-${k}" x1="${X(k)}%" y1="${Y(k)}" x2="${p?X(p):50}%" y2="${p?Y(p):424}"/>`}).join('');
+$('tree').insertAdjacentHTML('beforeend',Object.keys(TR).map(k=>`<button class="n" id="n-${k}" style="left:${X(k)}%;top:${Y(k)}px"><i></i><span>${TR[k].n}</span></button>`).join(''));
+const VAL={power:fmt,speed:v=>v.toFixed(2)+'/s',health:fmt,regen:v=>fmt(v)+'/s',guard:v=>(v*100).toFixed(1)+'%',meteor:fmt};
+// How many levels the Buy setting covers, and what they cost.
+function plan(k){let n=0,c=0,l=S.run.lv[k];const m=ST[k].max||1e9,w=q||500;while(n<w&&l<m){const x=cost(S,k,l);if(!q&&n&&c+x>S.run.pts)break;c+=x;n++;l++}return{n,c}}
+function buyQ(k){const{n,c}=plan(k);if(n&&S.run.pts>=c){for(let i=0;i<n;i++)buy(S,k);paint()}}
+const set=(e,s)=>{if(e.textContent!==s)e.textContent=s};
+let nameC=-1,nameAt='',guideP=-1,slotSel=0,colKey='';
+const sw=c=>COL[c].n==='Ghost'?'repeating-linear-gradient(#fff 0 4px,#000 4px 8px)':COL[c].h||'linear-gradient(#f55,#fe4,#4e6,#4df,#b7f)';
+function paintColors(){
+ const a=S.slots,n=a.length,u=unlocked(S),key=JSON.stringify([a,S.run.slots,S.pres,slotSel]);if(key===colKey)return;colKey=key;if(slotSel>=n)slotSel=0;
+ $('wheel').style.background='conic-gradient('+a.map((c,i)=>{const A=i/n*360,B=(i+1)/n*360;return c===RAINBOW?['#f55','#fe4','#4e6','#4df','#b7f'].map((h,j)=>`${h} ${A+(B-A)*j/5}deg ${A+(B-A)*(j+1)/5}deg`).join():`${COL[c].h} ${A}deg ${B-3}deg,#000 ${B-3}deg ${B}deg`}).join()+')';
+ $('cnote').textContent=JSON.stringify(a)!==JSON.stringify(S.run.slots)?'Saved. Your new ring starts with the next run.':n>1?'Tap a slot, then tap the color you want in it. Changes start with the next run.':'Your first color covers the whole ring.';
+ $('slots').innerHTML=a.map((c,i)=>`<button id="sl${i}" aria-pressed="${i===slotSel&&n>1}"><i style="background:${sw(c)}"></i><div><b>${COL[c].n}</b> <span>${n===1||i===n-1?'Lasts until you die':(i?'Lost second':'Lost first')+', below '+Math.round((n-1-i)/n*100)+'% health'}</span></div></button>`).join('');
+ $('picks').innerHTML=u.map(c=>`<button id="pk${c}"><i style="background:${sw(c)}"></i><div><b>${COL[c].n}${a.includes(c)?' <em>in ring</em>':''}</b><span>${PERK[c]}</span></div></button>`).join('');
+ a.forEach((c,i)=>$('sl'+i).onclick=()=>{slotSel=i;paint()});
+ // Picking a color already in the ring swaps the two slots.
+ u.forEach(c=>$('pk'+c).onclick=()=>{const j=S.slots.indexOf(c),old=S.slots[slotSel];if(j>=0)S.slots[j]=old;S.slots[slotSel]=c;store();paint()})}
+const colorList=(a,fresh)=>a.map(c=>`<li><i style="background:${c.n==='Gold'?'linear-gradient(100deg,#b36b00,#ffb21f 35%,#fffdf0 50%,#ffb21f 65%,#b36b00)':c.n==='Ghost'?'repeating-linear-gradient(90deg,#fff 0 4px,#000 4px 8px)':c.h||'linear-gradient(90deg,#f55,#fe4,#4e6,#4df,#b7f)'}"></i><span>${c.n}. ${c.d}${fresh>1&&c.from===fresh?' New this prestige.':''}</span></li>`).join('');
+function paint(){
+ const r=S.run,D=derive(S),E=foe(S),X12=endless(S);
+ set($('name'),X12?E.n+(r.tier<11?', '+sides(S)+' sides':''):E.n);set($('pres'),String(S.pres));$('ladder').hidden=X12;// The name and trait wear the enemy's color, and hold it through the gap until the next one arrives.
+ const at=S.pres+'.'+r.tier;if(r.e)nameC=r.e.col;else if(nameAt!==at||r.over)nameC=-1;nameAt=at;
+ const co=nameC>=0?COL[nameC]:null;$('name').style.color=co?co.h:'';$('name').className=nameC===RAINBOW?'rb':nameC===GOLD?'au':'';set($('trait'),co?co.n+' '+co.t+(nameC===GOLD?'':'. '+(X12?'Damage pays':E.t)):X12?'Endless run':E.t);$('trait').style.color=co?co.h||'#fff':'';[...$('ladder').children].forEach((e,i)=>e.setAttribute('class',i<r.tier?'done':i===r.tier?'now':''));
+ [...$('pips').children].forEach((e,i)=>e.className=i<r.k?'on':'');$('pips').setAttribute('aria-label',r.k+' killed');
+ set($('earnn'),'+'+fmt(r.over?0:r.arcs));$('topres').hidden=$('pbtn').hidden=!S.canP;set($('pts'),fmt(r.pts));set($('arcs'),fmt(S.arcs));
+ const m=lv(S,'meteor')>0,rdy=m&&r.mt>=D.mcd&&!r.over,C=$('cast');C.hidden=!m;C.className=rdy?'ready':'';C.disabled=!rdy;
+ const froz=m&&r.e&&r.e.col===BROWN;C.style.setProperty('--c',froz&&!rdy?COL[BROWN].h:'#fff');
+ set(C.children[0],rdy?'Cast':froz?'Held':Math.max(0,Math.ceil(D.mcd-r.mt))+'s');
+ $('over').hidden=!r.over;
+ if(r.over){set($('ot'),r.over===2?'Every line is broken':'The dot is broken');
+  set($('op'),(r.over===2?'You cleared all ten shapes. ':'You reached the '+E.n+', kill '+(r.k+1)+(X12?'. You dealt '+fmt(r.dmg)+' damage. ':' of 10. '))+'This run earned '+fmt(r.arcs)+(r.arcs===1?' arc.':' arcs.')+(lv(S,'loop')?' Next run in '+Math.max(0,Math.ceil(r.wait))+'.':' Spend them in the tree.'))}
+ $('sheet').hidden=!sheet;$('o-sheet').setAttribute('aria-expanded',sheet);
+ for(const v of['treep','menu','colors'])$(v).hidden=view!==v;
+ const un=unlocked(S).length;$('o-colors').hidden=!un;$('o-colors').className=un>S.seen?'hint':'';{const h=S.slots.map(c=>`<i style="background:${sw(c).replace('gradient(','gradient(90deg,')}"></i>`).join('');if($('o-colors').dataset.h!==h){$('o-colors').dataset.h=h;$('o-colors').children[1].innerHTML=h}}
+ if(view==='colors'){S.seen=un;paintColors()}
+$('game').inert=!!view;
+ const can1=!r.over&&Object.keys(ST).some(k=>canStat(S,k)&&r.pts>=cost(S,k)),any=S.canP||Object.keys(TR).some(k=>treeOpen(S,k)&&lv(S,k)<TR[k].max&&S.arcs>=treeCost(S,k));
+ $('o-sheet').className=can1&&!sheet?'hint':'';$('o-treep').className=any?'hint':'';
+ const cd=S.own&&S.auto&&!r.over?Math.ceil(r.ab)+'s':'';
+ set($('o-sheet').children[1],sheet?'Tap to close':cd?'Auto-buy in '+cd:can1?'Ready to buy':'Saving up');
+ set($('o-treep').children[1],S.canP?'Prestige ready':any?'Ready to buy':'Spend arcs');
+ if(sheet){
+  set($('qty'),q?'Buy '+q:'Buy max');
+  const A=$('auto').children,ok=S.own||(!r.over&&r.pts>=AUTOCOST);$('auto').disabled=!ok;$('auto').className=ok?'can':'';
+  set(A[0],S.own?'Auto-buy '+(S.auto?'on':'off'):'Unlock auto-buy');set(A[1],S.own?cd:fmt(AUTOCOST)+' pts');
+  for(const k in ST){const b=$('s-'+k),c=b.children;b.hidden=k==='meteor'&&!m;if(b.hidden)continue;
+   const p=plan(k),can=p.n&&!r.over&&r.pts>=p.c,L={...r.lv};L[k]+=p.n;
+   b.disabled=!can;b.className=can?'can':'';
+   set(c[1],p.n?fmt(p.c):'Max');set(c[2],VAL[k](D[k])+(p.n?' → '+VAL[k](derive(S,L)[k]):''));set(c[3],'Lv '+r.lv[k])}}
+ if(view==='treep'){set($('tarcs'),fmt(S.arcs)+' arcs');
+  for(const k in TR){const l=lv(S,k),o=treeOpen(S,k),mx=l>=TR[k].max,c=o&&!mx&&S.arcs>=treeCost(S,k);
+   $('n-'+k).className='n'+(l?' own':'')+(mx?' max':'')+(c?' buy':'')+(k===sel?' sel':'');set($('n-'+k).firstChild,l+'/'+TR[k].max);$('l-'+k).setAttribute('class',l?'on':'')}
+  const T=TR[sel],l=lv(S,sel),c=treeCost(S,sel),o=treeOpen(S,sel);
+  set($('iname'),T.n+', level '+l+' of '+T.max);set($('idesc'),T.d+'.');$('ibuy').disabled=!o||l>=T.max||S.arcs<c;
+  set($('ibuy'),l>=T.max?'Maxed':!o?(T.pres>S.pres?'Opens at prestige '+T.pres:T.gate&&S.best<T.gate?'Reach the Pentagon first':'Needs '+TR[T.q].n):'Buy for '+fmt(c)+' arcs')}
+ if(view==='menu'){$('quit').disabled=!!r.over;if(guideP!==S.pres){guideP=S.pres;$('mc').innerHTML=colorList(COL.filter(c=>c.from<=S.pres),0)}const R=[['Furthest shape',EN[S.best].n],['Runs',fmt(S.runs)],['Shapes broken',fmt(S.kills)],['Arcs earned',fmt(S.total)],['Full clears',fmt(S.clears)],['Prestige',S.pres+(X12?', endless':' of 12')],['Bonus to all stats','+'+Math.round(S.pres*PB*100)+'%'],...(X12?[['Most sides reached',String(Math.max(SIDES0,S.ebest))],['Best endless damage',fmt(Math.max(S.edmg,r.dmg))]]:[])];
+  if($('rec').children.length!==R.length*2)$('rec').innerHTML=R.map(()=>'<dt></dt><dd></dd>').join('');R.flat().forEach((v,i)=>set($('rec').children[i],v))}}
+
+for(const k in ST)$('s-'+k).onclick=()=>buyQ(k);
+for(const k in TR)$('n-'+k).onclick=()=>{sel=k;paint()};
+$('o-sheet').onclick=()=>{sheet=!sheet;paint()};
+const show=v=>{const old=view;view=v;paint();$(v?'c-'+v:'o-'+old)?.focus({preventScroll:true})};
+for(const v of['treep','menu','colors']){$('o-'+v).onclick=()=>show(v);$('c-'+v).onclick=()=>show('')}
+$('cv').onclick=()=>{if(cine)endCine()};
+$('qty').onclick=()=>{q=q===1?10:q===10?0:1;paint()};
+$('ibuy').onclick=()=>{if(buyTree(S,sel)){store();paint()}};
+$('cast').onclick=()=>{cast(S,true,fx);paint()};
+$('again').onclick=()=>{newRun(S);store();paint()};
+$('totree').onclick=()=>show('treep');
+$('auto').onclick=()=>{if(S.own){S.auto=!S.auto;S.run.ab=AUTO}else unlockAuto(S);store();paint()};
+$('topres').onclick=$('pbtn').onclick=()=>{const p=S.pres+1;const x=p===END;set($('pt'),x?'Prestige 12: endless':'Prestige '+p);
+ set($('pi'),x?'You have beaten every color. This last climb has no end: it starts at the decagon and adds sides, up to 25. You earn points and arcs mostly from the damage you deal, so every hit counts.':'You broke every shape. Prestige starts the climb again, a little stronger, against enemies that fight back in new ways.');set($('pk'),fmt(carry(S))+' arcs');const nc=COL.findIndex(c=>c.from===S.pres&&c.n!=='Gold');$('pn').innerHTML=nc<0?'':'<br><b style="color:'+(COL[nc].h||'#fff')+'">'+COL[nc].n+'</b> for your health ring. '+PERK[nc];set($('pg'),'+'+Math.round(PB*100)+'% to every stat, forever (+'+Math.round(p*PB*100)+'% in total)');set($('pe'),Math.round((tough({pres:p})-1)*100)+'% more health and damage than at the start');if(x)set($('pe'),'All rainbow, and tougher with every kill');$('pc').innerHTML=colorList(COL.filter(c=>x?c.n==='Rainbow'||c.n==='Gold':c.from<=p).sort((a,b)=>b.from-a.from),p);$('pd').showModal();$('pd').scrollTop=0};
+$('pno').onclick=()=>$('pd').close();
+$('pgo').onclick=()=>{$('pd').close();if(prestige(S)){view='';sel='pow';store();paint();startCine()}};
+$('quit').onclick=()=>{if(!S.run.over)endRun(S,false,fx);show('')};
+$('exp').onclick=async()=>{store();const c=btoa(JSON.stringify(S));$('code').value=c;try{await navigator.clipboard.writeText(c);$('smsg').textContent='Copied.'}catch{$('code').select();$('smsg').textContent='Select the code above and copy it.'}};
+$('imp').onclick=()=>{let o=null;try{o=clean(JSON.parse(atob($('code').value.trim())))}catch{}if(!o){$('smsg').textContent='That code could not be read. Your current progress is unchanged.';return}S=o;S.t=Date.now();store();$('code').value='';$('smsg').textContent='Loaded.';paint()};
+$('wipe').onclick=()=>{if(performance.now()<wipeT){S=fresh();newRun(S);store();wipeT=0;$('wipe').textContent='Erase all progress';$('smsg').textContent='Erased.';paint()}else{wipeT=performance.now()+4000;$('wipe').textContent='Press again to erase everything'}};
+addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'||$('pd').open||cine&&(endCine(),true)||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;if(e.key==='Escape'){if(view)show('');else if(sheet){sheet=false;paint()}return}const k=Object.keys(ST)[e.key-1];if(k)buyQ(k);else if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();cast(S,true,fx)}});
+
+// Time away is played out by the same simulation, up to eight hours.
+function away(sec){
+ sec=Math.min(sec,AWAY);const a=S.total,n=S.runs,quiet=()=>{};
+ for(let i=sec/STEP|0;i>0;i--){if(S.run.over&&!lv(S,'loop'))break;step(S,STEP,quiet)}
+ const d=S.total-a;if(sec>60&&d>0)toast('While you were away: '+fmt(d)+' arcs'+(S.runs>n?', '+(S.runs-n)+' new runs':''));store();paint()}
+function frame(ms){
+ const dt=last?(ms-last)/1000:0;last=ms;now=ms/1000;
+ if(cine){drawCine(Math.min(dt,.05));requestAnimationFrame(frame);return}
+ if(dt>2){acc=0;away(dt)}else{acc+=dt;while(acc>=STEP){acc-=STEP;step(S,STEP,fx)}}
+ draw(Math.min(dt,.05));
+ if(lv(S,'meteor'))$('cast').style.setProperty('--p',Math.min(1,(S.run.mt+(S.run.e?.col===BROWN?0:acc))/derive(S).mcd));
+ if((ui+=dt)>.12){ui=0;paint();if(!$('toast').hidden&&ms>toastT)$('toast').hidden=true;if(wipeT&&ms>wipeT){wipeT=0;$('wipe').textContent='Erase all progress'}}
+ requestAnimationFrame(frame)}
+function start(d){
+ let o=clean(d?.save);if(!o)try{o=clean(JSON.parse(localStorage.getItem(KEY)))}catch{}
+ S=o||fresh();if(!S.run)newRun(S);
+ if(['treep','menu','colors'].includes(d?.view))view=d.view;sheet=d?.sheet===true;
+ const gap=(Date.now()-S.t)/1000;if(gap>2)away(gap);
+ paint();setInterval(store,5000);addEventListener('pagehide',store);document.addEventListener('visibilitychange',()=>{if(document.hidden)store()});
+ requestAnimationFrame(frame)}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({save:{...S,t:Date.now()},view,sheet}));
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+}
+</script></body></html>
