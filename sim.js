@@ -3,10 +3,11 @@ const fs=require('fs');const core=fs.readFileSync(__dirname+'/index.html','utf8'
 eval(core+`
 
 const P=+process.argv[2]||0,LIM=(+process.argv[4]||14)*3600;
-for(let z=0;z<(+process.argv[3]||2);z++){const S=fresh();S.pres=P;S.best=P?9:0;S.arcs=+process.argv[5]||0;S.slots=fillSlots(S,(process.argv[6]||'').split(',').filter(x=>x).map(Number));newRun(S);const shop=()=>{for(;;){const k=Object.keys(TR).filter(k=>treeOpen(S,k)&&lv(S,k)<TR[k].max).sort((a,b)=>treeCost(S,a)-treeCost(S,b))[0];if(!k||!buyTree(S,k))break}};shop();S.run.hp=derive(S).health;let t=0,log=[],next=1800;
+for(let z=0;z<(+process.argv[3]||2);z++){const S=fresh();S.pres=P;S.best=P?9:0;S.arcs=+process.argv[5]||0;S.slots=fillSlots(S,(process.argv[6]||'').split(',').filter(x=>x).map(Number));S.kc=S.kc.map((_,i)=>P*Math.max(10,60-5*i));newRun(S);const shop=()=>{for(;;){const k=Object.keys(TR).filter(k=>treeOpen(S,k)&&lv(S,k)<TR[k].max).sort((a,b)=>treeCost(S,a)-treeCost(S,b))[0];if(!k||!buyTree(S,k))break}};shop();S.run.hp=derive(S).health;let t=0,log=[],next=1800;
 while(t<LIM&&!S.clears){
  step(S,STEP,()=>{});t+=STEP;
  if(S.run.mt>=derive(S).mcd)cast(S,true,()=>{});
+ if(S.run.e)for(const k in SK)if(S.run.cd[k]<=0)useSkill(S,k,()=>{});
  if(!S.run.over&&Math.round(t/STEP)%8===0){for(let i=0;i<9;i++){const k=Object.keys(ST).filter(k=>canStat(S,k)).sort((a,b)=>cost(S,a)-cost(S,b))[0];if(!k||!buy(S,k))break}}
  if(S.run.over&&!S.run.seen){S.run.seen=1;if(P>=END?t>next:S.runs<7){next*=2;log.push((t/3600).toFixed(1)+'h:'+S.run.time.toFixed(0)+'s/'+sides(S)+'.'+S.run.k+'/'+S.run.arcs.toFixed(0))}
   shop();

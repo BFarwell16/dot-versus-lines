@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Dot versus lines</title>
-<meta name="claude:search" content="A black and white idle roguelike game. A dot at the bottom of the screen automatically fights ten enemies made of straight lines, from a single line up to a decagon, ten kills each. Eleven prestiges add colored enemies with their own effects, then an endless run begins. Beaten colors become powers in the health ring, three at a time. Laid out as one phone screen. The player buys stats during a run, then spends arcs on a permanent upgrade tree saved in the browser. Also known as an incremental, clicker or auto-battler game.">
+<meta name="claude:search" content="A black and white idle roguelike game. A dot at the bottom of the screen automatically fights ten enemies made of straight lines, from a single line up to a decagon, ten of each, the tenth a timed boss. Eleven prestiges add colored enemies with their own effects, then an endless run begins. Beaten colors become powers in the health ring, three at a time. Laid out as one phone screen. The player buys stats during a run, then spends arcs on a permanent upgrade tree saved in the browser. Also known as an incremental, clicker or auto-battler game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#000000"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Dot vs lines">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32'/%3E%3Ccircle cx='16' cy='16' r='10' fill='white'/%3E%3C/svg%3E">
@@ -63,13 +63,23 @@ h1.au{background-image:linear-gradient(100deg,#ffb21f 30%,#fffdf0 50%,#ffb21f 70
 #cast::before{content:"";position:absolute;inset:6px;border-radius:50%;background:#000;z-index:-1}
 #cast b{display:block;font-size:19px;font-weight:500}#cast span{font-size:13px}
 #cast:disabled{color:#fff}#cast.ready{color:#000}#cast.ready::before{background:#fff;inset:5px;box-shadow:0 0 0 2px #000}
+.sk{position:absolute;width:48px;height:48px;min-height:0;padding:0;border:0;border-radius:50%;isolation:isolate;background:conic-gradient(#fff calc(var(--p,0)*1turn),#3d3d3d 0);display:grid;place-items:center;font-size:15px;font-weight:500}
+.sk::before{content:"";position:absolute;inset:3px;border-radius:50%;background:#000;z-index:-1}
+.sk svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sk:disabled{color:#a3a3a3}.sk.on,.sk.on:disabled{color:#000}.sk.on::before{background:#fff}
+.sk.on{background:conic-gradient(#fff calc(var(--p,0)*1turn),#777 0)}
+#sk-over{left:14px;bottom:110px}#sk-wall{left:14px;bottom:54px}#sk-focus{right:25px;bottom:146px}#sk-echo{right:25px;bottom:90px}
+.mini #sk-over{bottom:98px}.mini #sk-wall{bottom:46px}.mini #sk-focus{right:20px;bottom:124px}.mini #sk-echo{right:20px;bottom:72px}
+#pips i:last-child{width:7px}
+#mast{display:grid;gap:9px;margin:8px 0 18px}#mast div{display:grid;grid-template-columns:1fr auto;gap:0 12px;line-height:1.35}#mast span{color:var(--dim)}
+#mast i{grid-column:1/-1;height:4px;background:#333;margin-top:3px}#mast i::before{content:"";display:block;height:100%;width:var(--w);background:#fff}
 .mini #cast{width:60px;height:60px;bottom:6px}.mini #cast b{font-size:16px}
 .full{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column}
 #treep{background:#000000b8}#menu{background:#000}
 .full header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 10px 6px 16px;border-bottom:1px solid var(--line);background:#000}
 .full h2{font-size:22px;font-weight:500;margin:0}.full header span{color:var(--dim)}
 .scr{flex:1;overflow:auto;padding:12px 16px}
-#tree{position:relative;height:440px;max-width:420px;margin:auto}
+#tree{position:relative;height:566px;max-width:420px;margin:auto}
 #tree svg{position:absolute;inset:0;width:100%;height:100%}
 #tree line{stroke:#666;stroke-width:1.5}#tree line.on{stroke:#fff}
 .n{position:absolute;transform:translate(-50%,-24px);width:19%;border:0;padding:0;font-size:13px;line-height:1.2;color:#b0b0b0}
@@ -79,8 +89,8 @@ h1.au{background-image:linear-gradient(100deg,#ffb21f 30%,#fffdf0 50%,#ffb21f 70
 .n.max i{background:#fff;color:#000}
 .n.buy{color:#fff}.n.buy i{border:3px solid #fff}
 .n.sel i{outline:1.5px dashed #fff;outline-offset:3px}
-#root{position:absolute;left:50%;bottom:4px;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:#fff}
-#game.cine :is(#top,#earn,#cast,#over){display:none!important}#game.cine :is(#bank,#bar,#sheet){visibility:hidden}
+#root{position:absolute;left:50%;top:411px;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:#fff}
+#game.cine :is(#top,#earn,#cast,#over,.sk){display:none!important}#game.cine :is(#bank,#bar,#sheet){visibility:hidden}
 #colors{background:#000000d9}
 #wheel{position:relative;width:112px;height:112px;border-radius:50%;margin:4px auto 14px}
 #wheel::before{content:"";position:absolute;inset:11px;border-radius:50%;background:#000}#wheel::after{content:"";position:absolute;inset:20px;border-radius:50%;background:#fff}
@@ -112,6 +122,7 @@ dialog dl{grid-template-columns:auto 1fr;gap:6px 16px}
 <main id="arena"><canvas id="cv" aria-label="The dot fighting the current enemy"></canvas>
 <div id="top"><div id="ladder" aria-hidden="true"></div><div id="who"><h1 id="name">Line</h1><div id="trait"></div><div id="pips" role="img"></div></div></div>
 <div id="earn"><b id="earnn"></b>arcs after run</div>
+<div id="sks"></div>
 <button id="cast" aria-label="Cast meteor" hidden><b></b><span>Meteor</span></button>
 <div id="over" hidden><h2 id="ot"></h2><p id="op"></p><div><button class="main" id="again">Run again</button><button id="totree">Tree</button><button id="topres">Prestige</button></div></div>
 </main>
@@ -125,13 +136,14 @@ dialog dl{grid-template-columns:auto 1fr;gap:6px 16px}
 <div class="scr"><div id="wheel" aria-hidden="true"></div><p id="cnote"></p><div id="slots"></div><h3 id="ph">Your powers</h3><p>Each color works while your health is above its part of the ring. Heal back up and it returns.</p><div id="picks"></div></div></section>
 <section class="full" id="menu" aria-label="Menu" hidden><header><h2>Menu</h2><button id="c-menu">Close</button></header>
 <div class="scr"><button id="quit" style="margin-bottom:16px">End this run</button><dl id="rec"></dl>
+<h3>Shape mastery</h3><p>Break enough of a shape and you deal more damage to it, forever.</p><div id="mast"></div>
 <h3>Enemy colors</h3><p>White enemies have no effect. New colors appear here as you prestige.</p><ul class="cols" id="mc"></ul>
 <h3>Save</h3><p>Progress saves automatically in this browser. To move it or back it up, copy the code below.</p><textarea id="code" aria-label="Save code" spellcheck="false" placeholder="Paste a save code here to load it"></textarea><div class="row"><button id="exp">Copy my code</button><button id="imp">Load code</button><button id="wipe">Erase all progress</button></div><p id="smsg" role="status"></p></div></section>
 <div id="toast" role="status" hidden></div>
 </div>
 <dialog id="pd"><h2 id="pt" tabindex="-1" autofocus style="outline:0"></h2>
 <p id="pi">You broke every shape. Prestige starts the climb again, a little stronger, against enemies that fight back in new ways.</p>
-<dl><dt>You gain</dt><dd><span id="pg"></span><span id="pn"></span></dd><dt>You keep</dt><dd><b id="pk"></b> to spend right away, plus auto-buy, your ring colors, records and past bonuses</dd><dt>You give up</dt><dd>Your upgrade tree, the rest of your arcs and your current run</dd><dt>Enemies</dt><dd id="pe"></dd></dl>
+<dl><dt>You gain</dt><dd><span id="pg"></span><span id="pn"></span></dd><dt>You keep</dt><dd><b id="pk"></b> to spend right away, plus auto-buy, your ring colors, shape mastery, records and past bonuses</dd><dt>You give up</dt><dd>Your upgrade tree, the rest of your arcs and your current run</dd><dt>Enemies</dt><dd id="pe"></dd></dl>
 <h3>Why enemies have color</h3><p>An enemy's color tells you what it does to you. White ones have no effect.</p><ul class="cols" id="pc"></ul>
 <div><button class="main" id="pgo">Prestige now</button> <button id="pno">Not yet</button></div></dialog>
 <script>
@@ -179,9 +191,9 @@ const pw=(S,k)=>(S.run.act.includes(k)?1:0)+(S.run.act.includes(RAINBOW)?.33:0);
 const has=(c,k)=>c===k||(c===RAINBOW&&k!==GOLD);
 // Gold starts at 0.25% and the tree takes it to 1%. Only the endless run goes higher.
 const goldRate=S=>S.pres<COL[GOLD].from?0:Math.min(.05,.0025+.00075*lv(S,'gold2')+(endless(S)?.0025:0));
-function pickColor(S){
+function pickColor(S,boss){
  if(!S.pres)return -1;
- if(Math.random()<goldRate(S))return GOLD;
+ if(!boss&&Math.random()<goldRate(S))return GOLD;
  if(endless(S)||S.pres>=COL[RAINBOW].from&&Math.random()<.1)return RAINBOW;
  if(Math.random()<.25)return -1;
  const a=COL.map((_,i)=>i).filter(i=>i!==GOLD&&i!==RAINBOW&&COL[i].from<=S.pres);return a[Math.random()*a.length|0]}
@@ -191,7 +203,7 @@ const END=12, SIDES0=10;
 const EX=['Decagon','Hendecagon','Dodecagon','Tridecagon','Tetradecagon','Pentadecagon','Hexadecagon','Heptadecagon','Octadecagon','Enneadecagon','Icosagon','21-gon','22-gon','23-gon','24-gon','25-gon'].map(n=>({n,t:'',rate:.7}));
 const endless=S=>S.pres>=END, foes=S=>endless(S)?EX:EN, foe=S=>foes(S)[S.run.tier];
 const sides=S=>endless(S)?SIDES0+S.run.tier:S.run.tier+1;
-const bonus=S=>1+PB*S.pres, tough=S=>(1+.15*S.pres+.05*S.pres**2)*(1+.12*Math.min(SLOTS,Math.max(0,S.pres-1)));
+const bonus=S=>1+PB*S.pres, tough=S=>(S.pres?1.2:1)*(1+.15*S.pres+.05*S.pres**2)*(1+.12*Math.min(SLOTS,Math.max(0,S.pres-1)));
 // Enemies toughen with each prestige, and again for each ring power you can hold.
 // The first climb uses a gentler curve. Endless grows with every kill and never levels off.
 const eHp=S=>{const r=S.run,t=r.tier,k=r.k;return endless(S)?EHP*2.7**(t+k/10):10*(S.pres?2.9:HP0)**t*(1+.04*k)*(EN[t].hp||1)*tough(S)};
@@ -200,8 +212,20 @@ const HP0=2.6, DM0=2, EHP=100, EDM=9;
 // What a whole enemy is worth, as [points, arcs]. Endless pays 80% of it through damage dealt.
 function worth(S){
  const r=S.run,t=r.tier,k=r.k,c=r.e.col,x=t+k/10,E=endless(S);
- return[(E?6*2**x:4*2.15**t*(1+.03*k)*(c===RAINBOW?3:1))*(c===GOLD?10:1)*(1+.2*lv(S,'gold'))*(1+.25*pw(S,PINK)),(E?2*1.22**x:t+1)*(1+.15*lv(S,'arc'))]}
+ return[(E?6*2**x:4*2.15**t*(1+.03*k)*(c===RAINBOW?3:1))*(c===GOLD?10:1)*(r.e.boss?BOSS.pts:1)*(1+.2*lv(S,'gold'))*(1+.25*pw(S,PINK)),(E?2*1.22**x:t+1)*(r.e.boss?BOSS.arcs:1)*(1+.15*lv(S,'arc'))]}
 const gap=S=>1-.08*lv(S,'hurry');
+// Active skills: 'cd' seconds to recharge, 'dur' seconds it lasts. Each is unlocked in the tree.
+const SK={
+ over:{n:'Overdrive',cd:60,dur:10},
+ wall:{n:'Barrier',cd:90,dur:4},
+ focus:{n:'Focus',cd:75,dur:8},
+ echo:{n:'Echo',cd:120,dur:0}};
+// The tenth of every shape is a boss. When its time runs out it enrages until one of you breaks.
+const BOSS={time:30,hp:3,dmg:1.2,pts:3,arcs:2.5};
+const isBoss=S=>S.run.k%KILLS===KILLS-1;
+// Mastery: breaking enough of one shape gives lasting bonus damage against it.
+const MASTER=[10,50,100,250,500,1000,2500,5000,10000], MBONUS=.05;
+const masterLv=(S,i)=>MASTER.filter(n=>(S.kc[i]||0)>=n).length;
 const ST={
  power:{n:'Power',c:5,g:1.2},
  speed:{n:'Attack speed',c:8,g:1.27,max:50},
@@ -228,8 +252,13 @@ const TR={
  cast:{n:'Autocast',x:2,y:3,max:1,c:10000,g:1,q:'meteor',d:'Casts a ready meteor for you after 3 seconds. Casting it yourself deals 50% more damage'},
  gold2:{n:'Gold rush',x:4,y:4,max:10,c:200,g:1.6,q:'luck',pres:1,d:'+0.075% chance of a gold enemy per level, on top of 0.25%'},
  hurry:{n:'Hurry',x:0,y:4,max:10,c:80,g:1.5,q:'cdm',pres:1,d:'The next enemy appears 8% sooner per level. It takes 1 second to start with'},
+ over:{n:'Overdrive',x:0,y:-1.25,max:1,c:25,g:1,d:'Skill: attack twice as fast for 10 seconds. Recharges in 60'},
+ wall:{n:'Barrier',x:1,y:-1.25,max:1,c:150,g:1,q:'over',d:'Skill: block all damage for 4 seconds. Recharges in 90'},
+ focus:{n:'Focus',x:2,y:-1.25,max:1,c:600,g:1,q:'wall',d:'Skill: every shot is a critical hit for 8 seconds. Recharges in 75'},
+ echo:{n:'Echo',x:3,y:-1.25,max:1,c:2500,g:1,q:'focus',d:'Skill: your next skill lasts twice as long, or your next meteor strikes twice. Recharges in 120'},
+ reflex:{n:'Reflexes',x:4,y:-1.25,max:1,c:10000,g:1,q:'echo',d:'Uses each skill for you 3 seconds after it is ready'},
  wind:{n:'Second wind',x:3,y:4,max:1,c:400,g:1,q:'reg',d:'Once per run, survive a fatal hit with half your health'}};
-const fresh=()=>({v:2,arcs:0,total:0,tree:{},pres:0,canP:false,own:false,ebest:0,edmg:0,slots:[],seen:0,best:0,runs:0,kills:0,clears:0,auto:true,run:null,t:Date.now()});
+const fresh=()=>({v:2,arcs:0,total:0,tree:{},pres:0,canP:false,own:false,ebest:0,edmg:0,slots:[],seen:0,kc:Array(25).fill(0),best:0,runs:0,kills:0,clears:0,auto:true,run:null,t:Date.now()});
 const lv=(S,k)=>S.tree[k]||0;
 const treeCost=(S,k)=>Math.round(TR[k].c*TR[k].g**lv(S,k));
 const treeOpen=(S,k)=>(!TR[k].q||lv(S,TR[k].q)>0)&&S.best>=(TR[k].gate||0)&&S.pres>=(TR[k].pres||0);
@@ -245,7 +274,7 @@ function derive(S,L=S.run.lv){
  mcd:12/(1+.1*lv(S,'mcd'))}}
 function newRun(S){
  const h=lv(S,'head');
- S.run={lv:{power:0,speed:0,health:0,regen:0,guard:2*lv(S,'grd'),meteor:0},pts:h?50*3**(h-1):0,tier:0,k:0,arcs:0,time:0,pa:0,mt:0,wait:.6,shots:[],e:null,over:0,wind:lv(S,'wind'),ab:AUTO,side:1,burn:0,bt:0,slow:0,rot:0,zap:0,fizz:0,cor:0,ct:0,id:0,dmg:0,slots:[...S.slots],act:[...S.slots],pn:0};
+ S.run={lv:{power:0,speed:0,health:0,regen:0,guard:2*lv(S,'grd'),meteor:0},pts:h?50*3**(h-1):0,tier:0,k:0,arcs:0,time:0,pa:0,mt:0,wait:.6,shots:[],e:null,over:0,wind:lv(S,'wind'),ab:AUTO,side:1,burn:0,bt:0,slow:0,rot:0,zap:0,fizz:0,cor:0,ct:0,id:0,dmg:0,slots:[...S.slots],act:[...S.slots],pn:0,cd:{over:0,wall:0,focus:0,echo:0},on:{over:0,wall:0,focus:0},echo:0,bossT:0};
  S.run.hp=derive(S).health;S.runs++;}
 function buy(S,k){
  const r=S.run;if(r.over||!canStat(S,k))return false;
@@ -270,12 +299,14 @@ function endRun(S,won,fx){if(endless(S))S.edmg=Math.max(S.edmg,S.run.dmg);if(won
 function split(S,fx){
  const r=S.run,e=r.e,first=!e.half,h=first?e.max*.4:e.max;
  r.shots=r.shots.filter(s=>s.w==='e');
- r.e={hp:h,max:h,base:e.base,n:0,a:.2,age:0,col:e.col,stole:e.stole,id:++r.id,half:1,twin:first};fx('split',first)}
+ r.e={hp:h,max:h,base:e.base,boss:e.boss,n:0,a:.2,age:0,col:e.col,stole:e.stole,id:++r.id,half:1,twin:first};fx('split',first)}
 function kill(S,fx){
  const r=S.run,q=r.e;if(has(q.col,SPLIT)&&(!q.half||q.twin)){split(S,fx);return}
  const t=r.tier,luck=Math.random()<.04*lv(S,'luck');
  const[P,A]=worth(S),sh=endless(S)?.2:1,p=P*sh*(luck?3:1),a=A*sh;
- r.pts+=p+(r.e.stole||0);r.arcs+=a;S.kills++;r.shots=r.shots.filter(s=>s.w==='e');r.e=null;r.wait=gap(S);
+ r.pts+=p+(r.e.stole||0);r.arcs+=a;S.kills++;
+ {const i=sides(S)-1,l=masterLv(S,i);S.kc[i]++;if(masterLv(S,i)>l)fx('mastery',i)}
+ r.shots=r.shots.filter(s=>s.w==='e');r.e=null;r.wait=gap(S);
  heal(S,derive(S).health*.04,fx);
  fx('kill',{t,p,luck,c:q.col});
  if(++r.k>=KILLS){
@@ -295,6 +326,7 @@ function smolder(S,dt,fx){
  const d=Math.min(e.fire,Math.max(e.fire*dt,e.max*1e-5));e.fire-=d;damage(S,d);if(e.hp>0)return false;kill(S,fx);return true}
 function hitEnemy(S,d,big,fx,crit){
  const r=S.run,e=r.e,E=foe(S);if(!e)return;
+ d*=1+MBONUS*masterLv(S,sides(S)-1);
  e.n++;
  if(!big&&has(e.col,GHOST)&&Math.random()<.25){fx('miss');return}
  if(!big&&E.block&&e.n%E.block===0){fx('block');return}
@@ -309,11 +341,15 @@ function hitEnemy(S,d,big,fx,crit){
  if(E.reflect&&!big)hurt(S,Math.min(d*E.reflect,derive(S).health*.02),fx,true);
  if(!r.over&&e.hp<=0)kill(S,fx);}
 function hurt(S,d,fx,quiet){
- const r=S.run;r.hp-=d;fx(quiet?'chip':'hurt',d);
+ const r=S.run;if(r.on.wall>0)return;r.hp-=d;fx(quiet?'chip':'hurt',d);
  if(r.hp<=0){if(r.wind){r.wind=0;r.hp=derive(S).health/2;fx('wind')}else{r.hp=0;endRun(S,false,fx)}}}
+function useSkill(S,k,fx){
+ const r=S.run;if(r.over||!r.e||!lv(S,k)||r.cd[k]>0)return false;
+ r.cd[k]=SK[k].cd;if(k==='echo')r.echo=1;else{r.on[k]=SK[k].dur*(r.echo?2:1);r.echo=0}
+ fx('skill',k);return true}
 function cast(S,manual,fx){
  const r=S.run,D=derive(S);if(r.over||!r.e||!lv(S,'meteor')||r.mt<D.mcd)return false;
- r.mt=0;r.shots.push({w:'m',t:.5,d:D.meteor*(manual?1.5:1)});fx('cast');return true;}
+ r.mt=0;const m={w:'m',t:.5,d:D.meteor*(manual?1.5:1)};r.shots.push(m);if(r.echo){r.echo=0;r.shots.push({...m,t:.8})}fx('cast');return true;}
 function step(S,dt,fx){
  const r=S.run;
  if(r.over){r.wait-=dt;if(lv(S,'loop')&&r.wait<=0){newRun(S);fx('start')}return}
@@ -323,25 +359,28 @@ function step(S,dt,fx){
  heal(S,(D.regen+D.health*.01*pw(S,GREEN))*(r.rot>0?.4:1)*dt,fx);
  if(r.bt>0){r.bt-=dt;hurt(S,r.burn*dt,fx,true);if(r.over)return}
  r.slow-=dt;r.rot-=dt;r.ct-=dt;
+ for(const k in r.on)r.on[k]=Math.max(0,r.on[k]-dt);
+ for(const k in SK){r.cd[k]-=dt;if(lv(S,'reflex')&&r.cd[k]<=-3)useSkill(S,k,fx)}
  // Every 30 seconds auto-buy spends what it can, cheapest stat first.
  if(S.own&&S.auto&&(r.ab-=dt)<=0){r.ab=AUTO;
   for(let i=0;i<500;i++){const k=Object.keys(ST).filter(k=>canStat(S,k)).sort((a,b)=>cost(S,a)-cost(S,b))[0];if(!k||!buy(S,k))break}}
  if(lv(S,'meteor'))r.mt=Math.min(D.mcd+3,r.mt+dt*(!r.e?1:r.e.col===BROWN?0:r.e.col===RAINBOW?.5:1)*(1+.5*pw(S,BROWN)));
  const e=r.e,E=foe(S);
- if(!e){if((r.wait-=dt)<=0){const h=eHp(S);r.e={hp:h,max:h,base:h,n:0,a:.4,age:0,col:pickColor(S),stole:0,id:++r.id};fx('spawn')}}
+ if(!e){if((r.wait-=dt)<=0){const b=isBoss(S),h=eHp(S)*(b?BOSS.hp:1);if(b)r.bossT=BOSS.time;r.e={hp:h,max:h,base:h,boss:b,n:0,a:.4,age:0,col:pickColor(S,b),stole:0,id:++r.id};fx('spawn')}}
  else if(!smolder(S,dt,fx)){
-  e.age+=dt;e.slow=(e.slow||0)-dt;if(e.col===GOLD&&e.age>10){r.e=null;r.wait=gap(S);r.shots=[];fx('flee');return}
+  e.age+=dt;if(e.boss){const was=r.bossT;r.bossT-=dt;if(was>0&&r.bossT<=0)fx('enrage')}e.slow=(e.slow||0)-dt;if(e.col===GOLD&&e.age>10){r.e=null;r.wait=gap(S);r.shots=[];fx('flee');return}
   if(E.regen)e.hp=Math.min(e.max,e.hp+e.max*E.regen*dt);
-  r.pa+=D.speed*(r.slow>0?.8:1)*dt;
-  while(r.pa>=1){r.pa--;if(r.fizz){r.fizz=0;fx('fizz');continue}const c=Math.random()<.04*lv(S,'crit');const o={w:'p',t:HIT,c,col:r.act.length?r.act[r.pn++%r.act.length]:-1,d:D.power*(c?2+.25*lv(S,'cdm'):1)};r.shots.push(o);if(Math.random()<.25*pw(S,SPLIT))r.shots.push({...o,t:HIT+.05,off:1})}
+  r.pa+=D.speed*(r.slow>0?.8:1)*(r.on.over>0?2:1)*dt;
+  while(r.pa>=1){r.pa--;if(r.fizz){r.fizz=0;fx('fizz');continue}const c=r.on.focus>0||Math.random()<.04*lv(S,'crit');const o={w:'p',t:HIT,c,col:r.act.length?r.act[r.pn++%r.act.length]:-1,d:D.power*(c?2+.25*lv(S,'cdm'):1)};r.shots.push(o);if(Math.random()<.25*pw(S,SPLIT))r.shots.push({...o,t:HIT+.05,off:1})}
   if(e.col!==GOLD)e.a+=(e.slow>0?1-e.slowBy:1)*(e.twin?2:1)*E.rate*(E.rage&&e.hp<e.max/2?E.rage:1)*dt;
   // Long fights turn deadly, so a stalemate always ends.
-  while(e.a>=1){e.a--;if(Math.random()<.2*pw(S,YELLOW)){fx('dud');continue}r.side=-r.side;r.shots.push({w:'e',t:EHIT,side:r.side,col:e.col,from:e.id,pierce:E.pierce||0,d:(e.half?.5:1)*eDmg(S)*1.04**Math.max(0,e.age-20)})}
+  while(e.a>=1){e.a--;if(Math.random()<.2*pw(S,YELLOW)){fx('dud');continue}r.side=-r.side;r.shots.push({w:'e',t:EHIT,side:r.side,col:e.col,from:e.id,pierce:E.pierce||0,d:(e.half?.5:1)*eDmg(S)*(e.boss?BOSS.dmg*(r.bossT<=0?2**(1-r.bossT/3):1):1.04**Math.max(0,e.age-20))})}
   if(lv(S,'cast')&&r.mt>=D.mcd+3)cast(S,false,fx)}
  for(const s of [...r.shots]){
   if((s.t-=dt)>0)continue;
   const i=r.shots.indexOf(s);if(i<0)continue;r.shots.splice(i,1);
-  if(s.w==='e'){if(Math.random()<.15*pw(S,GHOST)){fx('dodge');continue}
+  if(s.w==='e'){if(r.on.wall>0){fx('wall');continue}
+   if(Math.random()<.15*pw(S,GHOST)){fx('dodge');continue}
    if(r.act.includes(GHOST))s.col=-1;const G=D.guard-(r.ct>0?.02*r.cor:0),d=s.d*(1-(G>0?G*(1-s.pierce):G));
    if(has(s.col,RED)){r.burn=Math.max(r.bt>0?r.burn:0,d*.1);r.bt=4}
    if(has(s.col,ORANGE)){r.cor=r.ct>0?Math.min(5,r.cor+1):1;r.ct=5}
@@ -363,7 +402,7 @@ function clean(o){
  if(!o||typeof o!=='object'||(o.v!==1&&o.v!==2))return null;
  const S=fresh(),num=(x,d=0,m=1e300)=>typeof x==='number'&&isFinite(x)&&x>=0?Math.min(x,m):d;
  for(const k of['arcs','total','runs','kills','clears'])S[k]=num(o[k]);
- S.best=Math.floor(num(o.best,0,9));S.auto=o.auto!==false;S.pres=Math.floor(num(o.pres,0,END));S.ebest=Math.floor(num(o.ebest,0,25));S.edmg=num(o.edmg);S.slots=fillSlots(S,o.slots);S.seen=Math.floor(num(o.seen,0,99));
+ S.best=Math.floor(num(o.best,0,9));S.auto=o.auto!==false;S.pres=Math.floor(num(o.pres,0,END));S.ebest=Math.floor(num(o.ebest,0,25));S.edmg=num(o.edmg);S.slots=fillSlots(S,o.slots);S.seen=Math.floor(num(o.seen,0,99));S.kc=S.kc.map((_,i)=>Math.floor(num(o.kc?.[i])));
  // Version 1 kept auto-buy in the tree and had no prestige.
  S.own=o.own===true||o.tree?.auto>0;S.canP=S.pres<END&&(o.v===1?S.clears>0:o.canP===true);S.t=num(o.t,Date.now(),Date.now());
  for(const k in TR)S.tree[k]=Math.floor(num(o.tree?.[k],0,TR[k].max));
@@ -371,7 +410,7 @@ function clean(o){
  if(r&&!r.over){const R=S.run;for(const k in ST)R.lv[k]=Math.floor(num(r.lv?.[k],R.lv[k],ST[k].max||2000));
   R.tier=Math.floor(num(r.tier,0,foes(S).length-1));R.k=Math.floor(num(r.k,0,endless(S)&&R.tier===EX.length-1?1e6:9));for(const k of['dmg','pts','arcs','time','mt'])R[k]=num(r[k]);R.ab=num(r.ab,AUTO,AUTO)||AUTO;
   if(o.v===1)R.arcs=0; // already banked by version 1
-  R.hp=Math.min(derive(S).health,num(r.hp)||1);R.wind=Math.min(R.wind,num(r.wind));R.slots=fillSlots(S,r.slots);R.act=[...R.slots]}
+  R.hp=Math.min(derive(S).health,num(r.hp)||1);R.wind=Math.min(R.wind,num(r.wind));for(const k in SK)R.cd[k]=num(r.cd?.[k],0,SK[k].cd);R.slots=fillSlots(S,r.slots);R.act=[...R.slots]}
  return S}
 let S,stop=false,q=1,view='',sheet=false,sel='pow',toastT=0,wipeT=0,last=0,acc=0,ui=0;
 const store=()=>{if(stop)return;S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{$('smsg').textContent='This browser is blocking saves. Copy your code to keep progress.'}};
@@ -381,7 +420,7 @@ const toast=m=>{$('toast').textContent=m;$('toast').hidden=false;toastT=performa
 const cv=$('cv'),g=cv.getContext('2d');let W=0,H=0,now=0,bits=[],nums=[],shake=0,flash=0,ouch=0,rings=[],spawnT=0;
 const ro=new ResizeObserver(()=>{const d=Math.min(3,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;$('arena').classList.toggle('mini',small());g.setTransform(d,0,0,d,0,0)});ro.observe(cv);
 const small=()=>H<430;
-const ER=()=>Math.min(W*.2,H*.13,95),EY=()=>(small()?70:138)+ER(),PY=()=>H*(small()?.76:.78),PR=()=>small()?16:26;
+const ER=()=>Math.min(W*.2,H*.13,95)*(S.run.e?.boss?1.28:1),EY=()=>(small()?70:138)+ER(),PY=()=>H*(small()?.76:.78),PR=()=>small()?16:26;
 // Edges of a shape with n sides, as [x1,y1,x2,y2] on a unit circle.
 function edges(n){
  if(n===1)return[[-1,0,1,0]];if(n===2)return[[-.9,-.6,0,.6],[0,.6,.9,-.6]];
@@ -389,6 +428,7 @@ function edges(n){
  return p.map((a,i)=>[...a,...p[(i+1)%n]])}
 const EDG=[...Array(25)].map((_,i)=>edges(i+1));
 const spin=t=>calm.matches?0:t<2?Math.sin(now*1.3)*.09:t===3?Math.PI/4+Math.sin(now*.6)*.25:now*Math.min(.5,.18+.03*t);
+const EX_NAME=i=>i<10?EN[i].n:EX[i-9].n;
 let twinT=0,slideT=0,ringF=1,enF=1,enId=0;
 let took=0,healed=0,tick=0;
 // Rainbow enemies run through every hue, a different one per side.
@@ -401,6 +441,10 @@ const fx=(w,x)=>{
  if(w==='block')nums.push({x:ex,y:ey+R+6,t:.8,s:'blocked'});
  if(w==='chip')took+=x;if(w==='heal')healed+=x;
  if(w==='hurt'){pop(-1,x);ouch=.22;shake=Math.max(shake,.12)}
+ if(w==='skill'){rings.push({x:W/2,y:PY(),r:PR(),t:.5});nums=nums.filter(o=>!o.sk);nums.push({x:W/2,y:PY()-PR()-34,t:1.4,s:SK[x].n,b:1,sk:1})}
+ if(w==='wall')nums.push({x:W/2,y:PY()-PR()-20,t:.6,s:'blocked'});
+ if(w==='enrage'){shake=.5;toast('The boss is enraged')}
+ if(w==='mastery'&&masterLv(S,x)>1)toast(EX_NAME(x)+' mastery: +'+Math.round(masterLv(S,x)*MBONUS*100)+'% damage against it');
  if(w==='kill'){spray(ex,ey,10+x.t*3,x.c);nums.push({x:ex,y:ey,t:1.1,s:'+'+fmt(x.p),b:1})}
  if(w==='spawn')spawnT=.35;
  if(w==='lost'||w==='back')nums.push({x:W/2,y:PY()-PR()-22,t:1.3,s:COL[x].n+(w==='lost'?' lost':' back'),c:COL[x].h||'#fff'});
@@ -501,7 +545,9 @@ function draw(dt){
   if(e.half){const o=R*.62*(e.twin?1-Math.max(0,twinT)/.3:Math.max(0,slideT)/.25);
    x=cx+(e.twin?-o:o);shape(x,y,.55,enF,t,e.col,R);if(e.twin)shape(cx+o,y,.55,1,t,e.col,R)}
   else shape(cx,y,k,enF,t,e.col,R);
-  g.textAlign='center';g.fillStyle='#fff';g.font=`500 ${small()?16:20}px Jost,sans-serif`;g.fillText(fmt(Math.ceil(e.hp)),cx,ey-R-(small()?9:16));
+  g.textAlign='center';g.fillStyle='#fff';g.font=`500 ${small()?16:20}px Jost,sans-serif`;g.fillText(fmt(Math.ceil(e.hp)),cx-(e.boss?34:0),ey-R-(small()?9:16));
+  if(e.boss){const late=r.bossT<=0;g.fillStyle=late?COL[RED].h:'#fff';g.fillText(late?'Enraged':Math.ceil(r.bossT)+'s',cx+42,ey-R-(small()?9:16));
+   if(!e.half){g.save();g.translate(cx,y);g.scale(k,k);g.rotate(spin(t));g.globalAlpha=.45;g.strokeStyle=late?COL[RED].h:hue(e.col);g.lineWidth=2;for(const q of EDG[t])seg(...q.map(v=>v*R*1.13));g.restore()}}
   if(e.fire>e.max*.002){const h=e.half?.55:k;kindle(x,y,h*R,enF,t,dt)}
   if(e.col===GOLD){const o=t<2?R*.5+(t?R*.35:0):0;g.fillStyle='#ffd77a';g.font=`600 ${Math.round(R*.42)}px Jost,sans-serif`;g.fillText('10x',cx,y+o+R*.1);g.font='500 14px Jost,sans-serif';g.fillText(Math.max(0,Math.ceil(10-e.age))+'s left',cx,y+o+R*.1+18)}}
  fire(dt);flash-=dt;
@@ -519,6 +565,7 @@ function draw(dt){
   // Health is a ring that empties clockwise, with the number under it.
   const rr=pr+(small()?7:10),ny=py+rr+(small()?19:26);
   ring(cx,by,rr,f,r.slots,small()?5:7);
+  if(r.on.wall>0){glow(cx,by,rr*2,'#fff',.35);g.strokeStyle='#fff';g.lineWidth=2;for(let i=0;i<6;i++){const a=now*1.2+i*Math.PI/3,b=a+Math.PI/3;seg(cx+Math.cos(a)*rr*1.45,by+Math.sin(a)*rr*1.45,cx+Math.cos(b)*rr*1.45,by+Math.sin(b)*rr*1.45)}g.fillStyle='#fff'}
   g.lineCap='round';g.textAlign='center';g.font=`500 ${small()?14:18}px Jost,sans-serif`;g.fillText(fmt(Math.ceil(r.hp))+' / '+fmt(D.health),cx,ny);
   const fxs=[[r.bt,RED,'Burning'],[r.slow,BLUE,'Slowed'],[r.rot,GREEN,'Regen cut'],[r.ct,ORANGE,'Corroded']].filter(a=>a[0]>0);
   g.font='500 14px Jost,sans-serif';if(fxs.length>3){g.fillStyle=hue(RAINBOW);g.fillText('Every effect',cx,ny+(small()?16:22))}else fxs.forEach((a,i)=>{g.fillStyle=COL[a[1]].h;g.fillText(a[2],cx+(i-(fxs.length-1)/2)*72,ny+(small()?16:22))});
@@ -567,6 +614,9 @@ function drawCine(dt){
 $('ladder').innerHTML=EDG.slice(0,10).map((E,i)=>`<svg viewBox="-13 -13 26 26"><path d="${E.map(s=>`M${s.slice(0,2).map(v=>v*(i===3?11.5:11))}L${s.slice(2).map(v=>v*(i===3?11.5:11))}`).join('')}"${i===3?' transform="rotate(45)"':''}/></svg>`).join('');
 $('pips').innerHTML='<i></i>'.repeat(KILLS);
 $('stats').innerHTML=Object.keys(ST).map((k,i)=>`<button id="s-${k}" title="Key ${i+1}"><b>${ST[k].n}</b><b></b><span></span><span></span></button>`).join('');
+const ICON={over:'<path d="M5 6l6 6-6 6M13 6l6 6-6 6"/>',wall:'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/>',focus:'<circle cx="12" cy="12" r="6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',echo:'<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>'};
+$('sks').innerHTML=Object.keys(SK).map(k=>`<button class="sk" id="sk-${k}" aria-label="${SK[k].n}" hidden><svg viewBox="0 0 24 24">${ICON[k]}</svg><span hidden></span></button>`).join('');
+for(const k in SK)$('sk-'+k).onclick=()=>{useSkill(S,k,fx);paint()};
 const X=k=>10+TR[k].x*20,Y=k=>388-TR[k].y*90;
 $('tree').querySelector('svg').innerHTML=Object.keys(TR).map(k=>{const p=TR[k].q;return`<line id="l-${k}" x1="${X(k)}%" y1="${Y(k)}" x2="${p?X(p):50}%" y2="${p?Y(p):424}"/>`}).join('');
 $('tree').insertAdjacentHTML('beforeend',Object.keys(TR).map(k=>`<button class="n" id="n-${k}" style="left:${X(k)}%;top:${Y(k)}px"><i></i><span>${TR[k].n}</span></button>`).join(''));
@@ -589,14 +639,15 @@ function paintColors(){
 const colorList=(a,fresh)=>a.map(c=>`<li><i style="background:${c.n==='Gold'?'linear-gradient(100deg,#b36b00,#ffb21f 35%,#fffdf0 50%,#ffb21f 65%,#b36b00)':c.n==='Ghost'?'repeating-linear-gradient(90deg,#fff 0 4px,#000 4px 8px)':c.h||'linear-gradient(90deg,#f55,#fe4,#4e6,#4df,#b7f)'}"></i><span>${c.n}. ${c.d}${fresh>1&&c.from===fresh?' New this prestige.':''}</span></li>`).join('');
 function paint(){
  const r=S.run,D=derive(S),E=foe(S),X12=endless(S);
- set($('name'),X12?E.n+(r.tier<11?', '+sides(S)+' sides':''):E.n);set($('pres'),String(S.pres));$('ladder').hidden=X12;// The name and trait wear the enemy's color, and hold it through the gap until the next one arrives.
+ set($('name'),(X12?E.n+(r.tier<11&&!r.e?.boss?', '+sides(S)+' sides':''):E.n)+(r.e?.boss?' boss':''));set($('pres'),String(S.pres));$('ladder').hidden=X12;// The name and trait wear the enemy's color, and hold it through the gap until the next one arrives.
  const at=S.pres+'.'+r.tier;if(r.e)nameC=r.e.col;else if(nameAt!==at||r.over)nameC=-1;nameAt=at;
  const co=nameC>=0?COL[nameC]:null;$('name').style.color=co?co.h:'';$('name').className=nameC===RAINBOW?'rb':nameC===GOLD?'au':'';set($('trait'),co?co.n+' '+co.t+(nameC===GOLD?'':'. '+(X12?'Damage pays':E.t)):X12?'Endless run':E.t);$('trait').style.color=co?co.h||'#fff':'';[...$('ladder').children].forEach((e,i)=>e.setAttribute('class',i<r.tier?'done':i===r.tier?'now':''));
- [...$('pips').children].forEach((e,i)=>e.className=i<r.k?'on':'');$('pips').setAttribute('aria-label',r.k+' killed');
+ [...$('pips').children].forEach((e,i)=>e.className=i<r.k%KILLS||(r.k>=KILLS&&!(r.k%KILLS))?'on':'');$('pips').setAttribute('aria-label',r.k+' killed');
  set($('earnn'),'+'+fmt(r.over?0:r.arcs));$('topres').hidden=$('pbtn').hidden=!S.canP;set($('pts'),fmt(r.pts));set($('arcs'),fmt(S.arcs));
  const m=lv(S,'meteor')>0,rdy=m&&r.mt>=D.mcd&&!r.over,C=$('cast');C.hidden=!m;C.className=rdy?'ready':'';C.disabled=!rdy;
  const froz=m&&r.e&&r.e.col===BROWN;C.style.setProperty('--c',froz&&!rdy?COL[BROWN].h:'#fff');
  set(C.children[0],rdy?'Cast':froz?'Held':Math.max(0,Math.ceil(D.mcd-r.mt))+'s');
+ for(const k in SK){const b=$('sk-'+k),has=lv(S,k)>0,on=k==='echo'?r.echo>0:r.on[k]>0,cool=r.cd[k]>0&&!on;b.hidden=!has;if(!has)continue;b.className='sk'+(on?' on':'');b.disabled=!!r.over||r.cd[k]>0;b.children[0].style.display=cool?'none':'';b.children[1].hidden=!cool;set(b.children[1],String(Math.ceil(Math.max(0,r.cd[k]))))}
  $('over').hidden=!r.over;
  if(r.over){set($('ot'),r.over===2?'Every line is broken':'The dot is broken');
   set($('op'),(r.over===2?'You cleared all ten shapes. ':'You reached the '+E.n+', kill '+(r.k+1)+(X12?'. You dealt '+fmt(r.dmg)+' damage. ':' of 10. '))+'This run earned '+fmt(r.arcs)+(r.arcs===1?' arc.':' arcs.')+(lv(S,'loop')?' Next run in '+Math.max(0,Math.ceil(r.wait))+'.':' Spend them in the tree.'))}
@@ -624,13 +675,13 @@ $('game').inert=!!view;
   const T=TR[sel],l=lv(S,sel),c=treeCost(S,sel),o=treeOpen(S,sel);
   set($('iname'),T.n+', level '+l+' of '+T.max);set($('idesc'),T.d+'.');$('ibuy').disabled=!o||l>=T.max||S.arcs<c;
   set($('ibuy'),l>=T.max?'Maxed':!o?(T.pres>S.pres?'Opens at prestige '+T.pres:T.gate&&S.best<T.gate?'Reach the Pentagon first':'Needs '+TR[T.q].n):'Buy for '+fmt(c)+' arcs')}
- if(view==='menu'){$('quit').disabled=!!r.over;if(guideP!==S.pres){guideP=S.pres;$('mc').innerHTML=colorList(COL.filter(c=>c.from<=S.pres),0)}const R=[['Furthest shape',EN[S.best].n],['Runs',fmt(S.runs)],['Shapes broken',fmt(S.kills)],['Arcs earned',fmt(S.total)],['Full clears',fmt(S.clears)],['Prestige',S.pres+(X12?', endless':' of 12')],['Bonus to all stats','+'+Math.round(S.pres*PB*100)+'%'],...(X12?[['Most sides reached',String(Math.max(SIDES0,S.ebest))],['Best endless damage',fmt(Math.max(S.edmg,r.dmg))]]:[])];
+ if(view==='menu'){const mk=S.kc.join();if($('mast').dataset.k!==mk){$('mast').dataset.k=mk;$('mast').innerHTML=S.kc.map((n,i)=>{if(!n)return'';const l=masterLv(S,i),a=l?MASTER[l-1]:0,b=MASTER[l];return`<div>${EX_NAME(i)}<b>${l?'+'+Math.round(l*MBONUS*100)+'% damage':''}</b><span>${b?fmt(n)+' of '+fmt(b)+' broken':fmt(n)+' broken, mastered'}</span><i style="--w:${b?((n-a)/(b-a)*100).toFixed(1):100}%"></i></div>`}).join('')||'<span>Nothing broken yet.</span>'}$('quit').disabled=!!r.over;if(guideP!==S.pres){guideP=S.pres;$('mc').innerHTML=colorList(COL.filter(c=>c.from<=S.pres),0)}const R=[['Furthest shape',EN[S.best].n],['Runs',fmt(S.runs)],['Shapes broken',fmt(S.kills)],['Arcs earned',fmt(S.total)],['Full clears',fmt(S.clears)],['Prestige',S.pres+(X12?', endless':' of 12')],['Bonus to all stats','+'+Math.round(S.pres*PB*100)+'%'],...(X12?[['Most sides reached',String(Math.max(SIDES0,S.ebest))],['Best endless damage',fmt(Math.max(S.edmg,r.dmg))]]:[])];
   if($('rec').children.length!==R.length*2)$('rec').innerHTML=R.map(()=>'<dt></dt><dd></dd>').join('');R.flat().forEach((v,i)=>set($('rec').children[i],v))}}
 
 for(const k in ST)$('s-'+k).onclick=()=>buyQ(k);
 for(const k in TR)$('n-'+k).onclick=()=>{sel=k;paint()};
 $('o-sheet').onclick=()=>{sheet=!sheet;paint()};
-const show=v=>{const old=view;view=v;paint();$(v?'c-'+v:'o-'+old)?.focus({preventScroll:true})};
+const show=v=>{const old=view;view=v;paint();$(v?'c-'+v:'o-'+old)?.focus({preventScroll:true});if(v==='treep'){const q=$('tree').parentNode;q.scrollTop=S.canP?0:q.scrollHeight}};
 for(const v of['treep','menu','colors']){$('o-'+v).onclick=()=>show(v);$('c-'+v).onclick=()=>show('')}
 $('cv').onclick=()=>{if(cine)endCine()};
 $('qty').onclick=()=>{q=q===1?10:q===10?0:1;paint()};
@@ -647,7 +698,7 @@ $('quit').onclick=()=>{if(!S.run.over)endRun(S,false,fx);show('')};
 $('exp').onclick=async()=>{store();const c=btoa(JSON.stringify(S));$('code').value=c;try{await navigator.clipboard.writeText(c);$('smsg').textContent='Copied.'}catch{$('code').select();$('smsg').textContent='Select the code above and copy it.'}};
 $('imp').onclick=()=>{let o=null;try{o=clean(JSON.parse(atob($('code').value.trim())))}catch{}if(!o){$('smsg').textContent='That code could not be read. Your current progress is unchanged.';return}S=o;S.t=Date.now();store();$('code').value='';$('smsg').textContent='Loaded.';paint()};
 $('wipe').onclick=()=>{if(performance.now()<wipeT){S=fresh();newRun(S);store();wipeT=0;$('wipe').textContent='Erase all progress';$('smsg').textContent='Erased.';paint()}else{wipeT=performance.now()+4000;$('wipe').textContent='Press again to erase everything'}};
-addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'||$('pd').open||cine&&(endCine(),true)||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;if(e.key==='Escape'){if(view)show('');else if(sheet){sheet=false;paint()}return}const k=Object.keys(ST)[e.key-1];if(k)buyQ(k);else if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();cast(S,true,fx)}});
+addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'||$('pd').open||cine&&(endCine(),true)||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;if(e.key==='Escape'){if(view)show('');else if(sheet){sheet=false;paint()}return}const k=Object.keys(ST)[e.key-1];const sk=Object.keys(SK)['qwer'.indexOf(e.key.toLowerCase())];if(sk){useSkill(S,sk,fx);return}if(k)buyQ(k);else if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();cast(S,true,fx)}});
 
 // Time away is played out by the same simulation, up to eight hours.
 function away(sec){
@@ -659,6 +710,7 @@ function frame(ms){
  if(cine){drawCine(Math.min(dt,.05));requestAnimationFrame(frame);return}
  if(dt>2){acc=0;away(dt)}else{acc+=dt;while(acc>=STEP){acc-=STEP;step(S,STEP,fx)}}
  draw(Math.min(dt,.05));
+ for(const k in SK)if(lv(S,k)){const r=S.run,m=k==='echo'?0:r.on[k];$('sk-'+k).style.setProperty('--p',m>0?Math.min(1,m/SK[k].dur):k==='echo'&&r.echo?1:1-Math.max(0,r.cd[k])/SK[k].cd)}
  if(lv(S,'meteor'))$('cast').style.setProperty('--p',Math.min(1,(S.run.mt+(S.run.e?.col===BROWN?0:acc))/derive(S).mcd));
  if((ui+=dt)>.12){ui=0;paint();if(!$('toast').hidden&&ms>toastT)$('toast').hidden=true;if(wipeT&&ms>wipeT){wipeT=0;$('wipe').textContent='Erase all progress'}}
  requestAnimationFrame(frame)}
