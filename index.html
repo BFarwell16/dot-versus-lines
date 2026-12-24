@@ -331,6 +331,7 @@ const TR={
  gold2:{n:'Gold rush',x:4,y:4,max:10,c:200,g:1.6,q:'luck',pres:1,d:'+0.075% chance of a gold enemy per level, on top of 0.25%'},
  hurry:{n:'Hurry',x:0,y:4,max:10,c:80,g:1.5,q:'cdm',pres:1,d:'The next enemy appears 8% sooner per level. It takes 0.8 seconds to start with'},
  huem:{n:'Color meteor',x:2,y:4,max:1,c:1000,g:1,q:'mcd',pres:2,d:'Each meteor takes a random color you have unlocked and adds its effect on impact. The Colors screen lists them'},
+ quick:{n:'Quick buy',x:4,y:-.12,max:5,c:40,g:1.8,own:1,d:'Auto-buy runs 3 seconds sooner per level, from every 30 seconds down to every 15'},
  over:{n:'Overdrive',x:0,y:-1.25,max:1,c:25,g:1,d:'Skill: attack twice as fast for 10 seconds. Recharges in 50'},
  wall:{n:'Barrier',x:1,y:-1.25,max:1,c:150,g:1,q:'over',d:'Skill: block all damage for 4 seconds. Recharges in 75'},
  focus:{n:'Focus',x:2,y:-1.25,max:1,c:600,g:1,q:'wall',d:'Skill: every shot is a critical hit for 8 seconds. Recharges in 60'},
@@ -339,8 +340,10 @@ const TR={
  wind:{n:'Second wind',x:3,y:4,max:1,c:400,g:1,q:'reg',d:'Once per run, survive a fatal hit with half your health'}};
 const fresh=()=>({v:2,arcs:0,total:0,tree:{},pres:0,canP:false,own:false,ebest:0,edmg:0,slots:[],seen:0,kc:Array(25).fill(0),light:0,ltotal:0,dots:[],dl:{pow:0,spd:0,pot:0},dim:1,lt:{},cu:COL.map(()=>[0,0,0]),cspent:0,ownT:false,autoT:true,best:0,runs:0,kills:0,clears:0,auto:true,run:null,t:Date.now()});
 const lv=(S,k)=>S.tree[k]||0;
+// Seconds between auto-buys: 30, down to 15.
+const autoEvery=S=>AUTO-3*lv(S,'quick');
 const treeCost=(S,k)=>Math.round(TR[k].c*TR[k].g**lv(S,k));
-const treeOpen=(S,k)=>(!TR[k].q||lv(S,TR[k].q)>0)&&S.best>=(TR[k].gate||0)&&S.pres>=(TR[k].pres||0);
+const treeOpen=(S,k)=>(!TR[k].q||lv(S,TR[k].q)>0)&&S.best>=(TR[k].gate||0)&&S.pres>=(TR[k].pres||0)&&(!TR[k].own||S.own);
 const cost=(S,k,l=S.run.lv[k])=>Math.ceil(ST[k].c*ST[k].g**(k==='guard'?l-2*lv(S,'grd'):l));
 const canStat=(S,k)=>(k!=='meteor'||lv(S,'meteor')>0)&&S.run.lv[k]<(ST[k].max||1e9);
 function derive(S,L=S.run.lv){
@@ -353,7 +356,7 @@ function derive(S,L=S.run.lv){
  mcd:10/(1+.1*lv(S,'mcd'))}}
 function newRun(S){
  const h=lv(S,'head');
- S.run={lv:{power:0,speed:0,health:0,regen:0,guard:2*lv(S,'grd'),meteor:0},pts:h?50*3**(h-1):0,tier:0,k:0,arcs:0,time:0,pa:0,mt:0,wait:.6,shots:[],e:null,es:[],over:0,wind:lv(S,'wind'),ab:AUTO,side:1,burn:0,bt:0,slow:0,rot:0,zap:0,fizz:0,cor:0,ct:0,id:0,dmg:0,slots:[...S.slots],act:[...S.slots],pn:0,cd:{over:0,wall:0,focus:0,echo:0},on:{over:0,wall:ll(S,'shell'),focus:0},echo:0,bossT:0,light:0,da:[]};
+ S.run={lv:{power:0,speed:0,health:0,regen:0,guard:2*lv(S,'grd'),meteor:0},pts:h?50*3**(h-1):0,tier:0,k:0,arcs:0,time:0,pa:0,mt:0,wait:.6,shots:[],e:null,es:[],over:0,wind:lv(S,'wind'),ab:autoEvery(S),side:1,burn:0,bt:0,slow:0,rot:0,zap:0,fizz:0,cor:0,ct:0,id:0,dmg:0,slots:[...S.slots],act:[...S.slots],pn:0,cd:{over:0,wall:0,focus:0,echo:0},on:{over:0,wall:ll(S,'shell'),focus:0},echo:0,bossT:0,light:0,da:[]};
  S.run.hp=derive(S).health;S.runs++;}
 function buy(S,k){
  const r=S.run;if(r.over||!canStat(S,k))return false;
@@ -364,8 +367,9 @@ function buyTree(S,k){
  const a=derive(S);S.arcs-=c;S.tree[k]=lv(S,k)+1;
  if(k==='grd')S.run.lv.guard=Math.min(ST.guard.max,S.run.lv.guard+2);
  if(k==='wind')S.run.wind=1;
+ if(k==='quick')S.run.ab=Math.min(S.run.ab,autoEvery(S));
  if(!S.run.over)S.run.hp+=derive(S).health-a.health;return true;}
-function unlockAuto(S){const r=S.run;if(S.own||r.over||r.pts<AUTOCOST)return false;r.pts-=AUTOCOST;r.ab=AUTO;S.own=S.auto=true;return true}
+function unlockAuto(S){const r=S.run;if(S.own||r.over||r.pts<AUTOCOST)return false;r.pts-=AUTOCOST;r.ab=autoEvery(S);S.own=S.auto=true;return true}
 // Prestige keeps a share of every arc earned since the last one, spent or not.
 const KEEP=.05;
 // Loop is free, and never lost, from the first prestige on.
@@ -503,8 +507,8 @@ function step(S,dt,fx){
  r.slow-=dt;r.rot-=dt;r.ct-=dt;
  for(const k in r.on)r.on[k]=Math.max(0,r.on[k]-dt);
  for(const k in SK){r.cd[k]-=dt;if(lv(S,'reflex')&&r.cd[k]<=-3)useSkill(S,k,fx)}
- // Every 30 seconds auto-buy spends what it can, cheapest stat first.
- if(S.own&&S.auto&&(r.ab-=dt)<=0){r.ab=AUTO;
+ // On its timer, auto-buy spends what it can, cheapest stat first.
+ if(S.own&&S.auto&&(r.ab-=dt)<=0){r.ab=autoEvery(S);
   for(let i=0;i<500;i++){const k=Object.keys(ST).filter(k=>canStat(S,k)).sort((a,b)=>cost(S,a)-cost(S,b))[0];if(!k||!buy(S,k))break}}
  if(lv(S,'meteor'))r.mt=Math.min(D.mcd+3,r.mt+dt*held(r)*(1+.5*pw(S,BROWN)));
  const E=foe(S);
@@ -572,7 +576,7 @@ function clean(o){
  if(freeLoop(S))S.tree.loop=1;
  const r=o.run;newRun(S);S.runs=Math.max(1,num(o.runs));
  if(r&&!r.over){const R=S.run;for(const k in ST)R.lv[k]=Math.floor(num(r.lv?.[k],R.lv[k],ST[k].max||2000));
-  R.tier=Math.floor(num(r.tier,0,foes(S).length-1));R.k=Math.floor(num(r.k,0,endless(S)&&R.tier===EX.length-1?1e6:9));for(const k of['dmg','light','pts','arcs','time','mt'])R[k]=num(r[k]);R.ab=num(r.ab,AUTO,AUTO)||AUTO;
+  R.tier=Math.floor(num(r.tier,0,foes(S).length-1));R.k=Math.floor(num(r.k,0,endless(S)&&R.tier===EX.length-1?1e6:9));for(const k of['dmg','light','pts','arcs','time','mt'])R[k]=num(r[k]);R.ab=num(r.ab,autoEvery(S),autoEvery(S))||autoEvery(S);
   if(!endless(S))R.light=0;if(o.v===1)R.arcs=0; // already banked by version 1
   R.hp=Math.min(derive(S).health,num(r.hp)||1);R.wind=Math.min(R.wind,num(r.wind));for(const k in SK)R.cd[k]=num(r.cd?.[k],0,skCd(S,k));R.slots=fillSlots(S,r.slots);R.act=[...R.slots]}
  return S}
@@ -923,7 +927,7 @@ $('game').inert=!!view;
    $('n-'+k).className='n'+(l?' own':'')+(mx?' max':'')+(c?' buy':'')+(k===sel?' sel':'');set($('n-'+k).firstChild,l+'/'+TR[k].max);$('l-'+k).setAttribute('class',l?'on':'')}
   const T=TR[sel],l=lv(S,sel),c=treeCost(S,sel),o=treeOpen(S,sel);
   set($('iname'),T.n+', level '+l+' of '+T.max);set($('idesc'),T.d+'.');$('ibuy').disabled=!o||l>=T.max||S.arcs<c;
-  set($('ibuy'),l>=T.max?'Maxed':!o?(T.pres>S.pres?'Opens at prestige '+T.pres:T.gate&&S.best<T.gate?'Reach the Pentagon first':'Needs '+TR[T.q].n):'Buy for '+fmt(c)+' arcs')}
+  set($('ibuy'),l>=T.max?'Maxed':!o?(T.own&&!S.own?'Unlock auto-buy first':T.pres>S.pres?'Opens at prestige '+T.pres:T.gate&&S.best<T.gate?'Reach the Pentagon first':'Needs '+TR[T.q].n):'Buy for '+fmt(c)+' arcs')}
  if(view==='menu'){$('msup').hidden=S.dim<ROLES;const mk=S.kc.join();if($('mast').dataset.k!==mk){$('mast').dataset.k=mk;$('mast').innerHTML=S.kc.map((n,i)=>{if(!n)return'';const l=masterLv(S,i),a=l?MASTER[l-1]:0,b=MASTER[l];return`<div>${EX_NAME(i)}<b>${l?'+'+Math.round(l*MBONUS*100)+'% damage':''}</b><span>${b?fmt(n)+' of '+fmt(b)+' broken':fmt(n)+' broken, mastered'}</span><i style="--w:${b?((n-a)/(b-a)*100).toFixed(1):100}%"></i></div>`}).join('')||'<span>Nothing broken yet.</span>'}$('quit').disabled=!!r.over;if(guideP!==S.pres+S.dim*99){guideP=S.pres+S.dim*99;$('mc').innerHTML=colorList(COL.filter(c=>S.dim>1||c.from<=S.pres),0)}const R=[['Furthest shape',EN[S.best].n],['Runs',fmt(S.runs)],['Shapes broken',fmt(S.kills)],['Arcs earned',fmt(S.total)],['Full clears',fmt(S.clears)],['Prestige',X12?'Complete':S.pres+' of 11'],...(lightOn(S)?[['Dimension',String(S.dim)]]:[]),['Bonus to all stats','+'+Math.round((bonus(S)-1)*100)+'%'],...(lightOn(S)?[['Most sides reached',String(Math.max(SIDES0,S.ebest))],['Light earned',fmt(S.ltotal)],['Best damage in one run',fmt(Math.max(S.edmg,r.dmg))]]:[])];
   if($('rec').children.length!==R.length*2)$('rec').innerHTML=R.map(()=>'<dt></dt><dd></dd>').join('');R.flat().forEach((v,i)=>set($('rec').children[i],v))}}
 
@@ -944,7 +948,7 @@ $('ibuy').onclick=()=>{if(tab==='l'?buyLight(S,lsel):tab==='c'?buyColor(S,...cse
 $('cast').onclick=()=>{cast(S,true,fx);paint()};
 $('again').onclick=()=>{newRun(S);store();paint()};
 $('totree').onclick=()=>show('treep');
-$('auto').onclick=()=>{if(S.own){S.auto=!S.auto;S.run.ab=AUTO}else unlockAuto(S);store();paint()};
+$('auto').onclick=()=>{if(S.own){S.auto=!S.auto;S.run.ab=autoEvery(S)}else unlockAuto(S);store();paint()};
 $('topres').onclick=$('pbtn').onclick=()=>{
  const X=endless(S),p=X?0:S.pres+1,dim=S.dim+(X?1:0),x=p===END||X,next={...S,pres:p,dim},many=['','One enemy','Two enemies','Three enemies'][crowd(next)]+' at once';
  set($('pt'),x?'Dimension '+dim:'Prestige '+p);
