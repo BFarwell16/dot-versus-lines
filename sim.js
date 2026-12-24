@@ -9,9 +9,9 @@ while(t<LIM&&!S.clears){
  if(S.run.mt>=derive(S).mcd)cast(S,true,()=>{});
  if(S.run.e)for(const k in SK)if(S.run.cd[k]<=0)useSkill(S,k,()=>{});
  if(!S.run.over&&Math.round(t/STEP)%8===0){for(let i=0;i<9;i++){const k=Object.keys(ST).filter(k=>canStat(S,k)).sort((a,b)=>cost(S,a)-cost(S,b))[0];if(!k||!buy(S,k))break}}
- if(S.run.over&&!S.run.seen){S.run.seen=1;if(P>=END?t>next:S.runs<7){next*=2;log.push((t/3600).toFixed(1)+'h:'+S.run.time.toFixed(0)+'s/'+sides(S)+'.'+S.run.k+'/'+S.run.arcs.toFixed(0))}
-  shop();
+ if(S.run.over&&!S.run.seen){S.run.seen=1;if(P>=END?t>next:S.runs<7){next*=2;log.push((t/3600).toFixed(1)+'h:'+S.run.time.toFixed(0)+'s/'+sides(S)+'.'+S.run.k+'/'+S.run.arcs.toFixed(0)+(P>=END?'/L'+S.ltotal+'d'+S.dots.length:''))}
+  shop();for(;;){const o=[['dot',DOTCOST[S.dots.length]??1/0],...Object.keys(DU).filter(k=>S.dots.length&&S.dl[k]<DU[k].max).map(k=>[k,dcost(S,k)])].sort((a,b)=>a[1]-b[1])[0];if(!(o&&S.light>=o[1]&&(o[0]==='dot'?buyDot(S):upDot(S,o[0]))))break}
   if(!lv(S,'loop'))newRun(S)}
 }
-console.log('P'+P,S.clears?'clear':'----',(t/3600).toFixed(2)+'h runs',S.runs,'earned',Math.round(earned(S)),'last',S.run.time.toFixed(0)+'s ebest',S.ebest,log.join(' '))}
+console.log('P'+P,S.clears?'clear':'----',(t/3600).toFixed(2)+'h runs',S.runs,'earned',Math.round(earned(S)),'last',S.run.time.toFixed(0)+'s ebest',S.ebest,'light',S.ltotal,'dots',S.dots.length,Object.values(S.dl).join('/'),log.join(' '))}
 `);
