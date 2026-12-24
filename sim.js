@@ -7,6 +7,7 @@ for(let z=0;z<(+process.argv[3]||2);z++){const S=fresh();S.pres=P;S.dim=+process
 while(t<LIM&&!S.clears&&!(P>=END&&S.canP)){
  step(S,STEP,()=>{});t+=STEP;
  if(S.run.mt>=derive(S).mcd)cast(S,true,()=>{});
+ if(process.env.TAP){const h=S.run.es.find(e=>e.role>=0);if(h)target(S,h)}
  if(S.run.e)for(const k in SK)if(S.run.cd[k]<=0)useSkill(S,k,()=>{});
  if(!S.run.over&&Math.round(t/STEP)%8===0){for(let i=0;i<9;i++){const k=Object.keys(ST).filter(k=>canStat(S,k)).sort((a,b)=>cost(S,a)-cost(S,b))[0];if(!k||!buy(S,k))break}}
  if(S.run.over&&!S.run.seen){S.run.seen=1;if(P>=END&&P?t>next:S.runs<7){next*=2;log.push((t/3600).toFixed(1)+'h:'+S.run.time.toFixed(0)+'s/'+sides(S)+'.'+S.run.k+'/'+S.run.arcs.toFixed(0)+(P>=END?'/L'+S.ltotal+'d'+S.dots.length:''))}

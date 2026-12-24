@@ -148,12 +148,13 @@ dialog dl{grid-template-columns:auto 1fr;gap:6px 16px}
 <div class="scr"><button id="quit" style="margin-bottom:16px">End this run</button><dl id="rec"></dl>
 <h3>Shape mastery</h3><p>Break enough of a shape and you deal more damage to it, forever.</p><div id="mast"></div>
 <h3>Enemy colors</h3><p>White enemies have no effect. New colors appear here as you prestige.</p><ul class="cols" id="mc"></ul>
+<div id="msup" hidden><h3>Support enemies</h3><p>From Dimension 3, one enemy in a group may help the others while it stands. Tap it to attack it first.</p><dl id="msl" style="grid-template-columns:auto 1fr;gap:6px 16px"></dl></div>
 <h3>Save</h3><p>Progress saves automatically in this browser. To move it or back it up, copy the code below.</p><textarea id="code" aria-label="Save code" spellcheck="false" placeholder="Paste a save code here to load it"></textarea><div class="row"><button id="exp">Copy my code</button><button id="imp">Load code</button><button id="wipe">Erase all progress</button></div><p id="smsg" role="status"></p></div></section>
 <div id="toast" role="status" hidden></div>
 </div>
 <dialog id="pd"><h2 id="pt" tabindex="-1" autofocus style="outline:0"></h2>
 <p id="pi">You broke every shape. Prestige starts the climb again, a little stronger, against enemies that fight back in new ways.</p>
-<dl><dt>You gain</dt><dd><span id="pg"></span><span id="pn"></span></dd><dt>You keep</dt><dd><b id="pk"></b> to spend right away, plus auto-buy, your ring colors, shape mastery, records and past bonuses<span id="pk2"></span></dd><dt>You give up</dt><dd id="pu"></dd><dt>Enemies</dt><dd id="pe"></dd></dl>
+<dl><dt>You gain</dt><dd><span id="pg"></span><span id="pn"></span></dd><dt>You keep</dt><dd><b id="pk"></b> to spend right away, plus Loop, auto-buy, your ring colors, shape mastery, records and past bonuses<span id="pk2"></span></dd><dt>You give up</dt><dd id="pu"></dd><dt>Enemies</dt><dd id="pe"></dd></dl>
 <div id="pch"><h3>Why enemies have color</h3><p>An enemy's color tells you what it does to you. White ones have no effect.</p></div><ul class="cols" id="pc"></ul>
 <div><button class="main" id="pgo">Prestige now</button> <button id="pno">Not yet</button></div></dialog>
 <script>
@@ -213,13 +214,14 @@ const holds=(n,i,f)=>f>(n-1-i)/n;
 const pw=(S,k)=>(S.run.act.includes(k)?1:0)+(S.run.act.includes(RAINBOW)?.33:0)+(S.dots.includes(k)?dval(S,'pot'):0);
 const has=(c,k)=>c===k||(c===RAINBOW&&k!==GOLD);
 // Gold starts at 0.25% and the tree takes it to 1%. Only the endless run goes higher.
-const goldRate=S=>S.pres<COL[GOLD].from?0:Math.min(.05,.0025+.00075*lv(S,'gold2')+(endless(S)?.0025:0));
+const goldRate=S=>S.pres<COL[GOLD].from&&S.dim<2?0:Math.min(.05,.0025+.00075*lv(S,'gold2')+(endless(S)?.0025:0));
+const WHITE=.05; // share of enemies with no color after the first prestige
 function pickColor(S,boss){
- if(!S.pres)return -1;
+ if(!S.pres&&S.dim<2)return -1; // only the very first climb is all white
  if(!boss&&Math.random()<goldRate(S))return GOLD;
  if(endless(S)||S.pres>=COL[RAINBOW].from&&Math.random()<.1)return RAINBOW;
- if(Math.random()<.25)return -1;
- const a=COL.map((_,i)=>i).filter(i=>i!==GOLD&&i!==RAINBOW&&COL[i].from<=S.pres);return a[Math.random()*a.length|0]}
+ if(Math.random()<WHITE)return -1;
+ const a=COL.map((_,i)=>i).filter(i=>i!==GOLD&&i!==RAINBOW&&(S.dim>1||COL[i].from<=S.pres));return a[Math.random()*a.length|0]}
 // PACE scales all fighting: attacks on both sides, regeneration, shot flight and the gap between enemies.
 const PACE=1.2;
 const KILLS=10, HIT=.22, EHIT=.67, STEP=.05, AWAY=8*3600, AUTO=30, AUTOCOST=1000, PB=.1;
@@ -230,15 +232,16 @@ const EX=Array.from({length:16},(_,i)=>({n:i?i+10+'-gon':'Decagon',t:'',rate:.7}
 const endless=S=>S.pres>=END, foes=S=>endless(S)?EX:EN, foe=S=>foes(S)[S.run.tier];
 const sides=S=>endless(S)?SIDES0+S.run.tier:S.run.tier+1;
 // Every prestige adds 10% to all stats, and all twelve steps of a finished Dimension keep counting.
-const bonus=S=>1+PB*(S.pres+12*(S.dim-1)), tough=S=>(S.pres?1.2:1)*(1+.15*S.pres+.05*S.pres**2)*(1+.12*Math.min(SLOTS,Math.max(0,S.pres-1)));
+const bonus=S=>1+PB*(S.pres+12*(S.dim-1)), tough=S=>(S.pres?1.1:1)*(1+.15*S.pres+.05*S.pres**2)*(1+.12*Math.min(SLOTS,Math.max(0,S.pres-1)));
 // Enemies come in groups: two in the Dimension, and one more in every Dimension after that, up to three.
 const crowd=S=>Math.min(3,S.dim-1+(endless(S)?2:1));
 const CHP=[1,1,.7,.55], CDM=[1,1,.7,.55], DHP=18, DDM=6, DHE=6, DDE=3, GOAL=20;
+const TEAM=.75; // groups with support enemies are a little weaker one by one
 const step2=S=>(S.dim-1)**.8; // each new Dimension is harder, by a little less every time
 // Enemies toughen with each prestige, and again for each ring power you can hold.
 // The first climb uses a gentler curve. Endless grows with every kill and never levels off.
-const eHp=(S,k)=>{const t=S.run.tier;return (endless(S)?DHE:DHP)**step2(S)*(k%KILLS===KILLS-1?1:CHP[crowd(S)])*(endless(S)?EHP*3.2**(t+k/10):10*(S.pres?2.9:HP0)**t*(1+.04*k)*(EN[t].hp||1)*tough(S))};
-const eDmg=(S,k)=>{const t=S.run.tier;return (endless(S)?DDE:DDM)**step2(S)*(k%KILLS===KILLS-1?1:CDM[crowd(S)])*(endless(S)?EDM*2.2**(t+k/10):1.8*(S.pres?2.15:DM0)**t*(1+.03*k)*(EN[t].dmg||1)*tough(S))};
+const eHp=(S,k)=>{const t=S.run.tier;return (endless(S)?DHE:DHP)**step2(S)*(k%KILLS===KILLS-1?1:CHP[crowd(S)]*(S.dim>=ROLES?TEAM:1))*(endless(S)?EHP*3.2**(t+k/10):10*(S.pres?2.9:HP0)**t*(1+.04*k)*(EN[t].hp||1)*tough(S))};
+const eDmg=(S,k)=>{const t=S.run.tier;return (endless(S)?DDE:DDM)**step2(S)*(k%KILLS===KILLS-1?1:CDM[crowd(S)]*(S.dim>=ROLES?TEAM:1))*(endless(S)?EDM*2.2**(t+k/10):1.8*(S.pres?2.15:DM0)**t*(1+.03*k)*(EN[t].dmg||1)*tough(S))};
 const HP0=2.6, DM0=2, EHP=200, EDM=16;
 // What a whole enemy is worth, as [points, arcs]. Endless pays 80% of it through damage dealt.
 function worth(S,e){
@@ -287,7 +290,7 @@ function buyLight(S,k){
 const TR={
  pow:{n:'Power',x:0,y:1,max:20,c:4,g:1.45,d:'+20% attack power per level'},
  spd:{n:'Tempo',x:1,y:1,max:10,c:5,g:1.6,d:'+8% attack speed per level'},
- loop:{n:'Loop',x:2,y:1,max:1,c:10,g:1,d:'A new run starts by itself when one ends'},
+ loop:{n:'Loop',x:2,y:1,max:1,c:10,g:1,d:'A new run starts by itself when one ends. Yours for good once you prestige'},
  hp:{n:'Vigor',x:3,y:1,max:20,c:4,g:1.45,d:'+20% health per level'},
  gold:{n:'Bounty',x:4,y:1,max:15,c:5,g:1.5,d:'+20% points per level'},
  crit:{n:'Crit',x:0,y:2,max:10,c:20,g:1.5,q:'pow',d:'+4% chance to deal double damage per level'},
@@ -340,13 +343,20 @@ function buyTree(S,k){
 function unlockAuto(S){const r=S.run;if(S.own||r.over||r.pts<AUTOCOST)return false;r.pts-=AUTOCOST;r.ab=AUTO;S.own=S.auto=true;return true}
 // Prestige keeps a share of every arc earned since the last one, spent or not.
 const KEEP=.05;
-function earned(S){let n=S.arcs;for(const k in TR)for(let l=0;l<lv(S,k);l++)n+=Math.round(TR[k].c*TR[k].g**l);return n}
+// Loop is free, and never lost, from the first prestige on.
+const freeLoop=S=>S.pres>0||S.dim>1;
+function earned(S){let n=S.arcs;for(const k in TR)for(let l=k==='loop'&&freeLoop(S)?1:0;l<lv(S,k);l++)n+=Math.round(TR[k].c*TR[k].g**l);return n}
 const carry=S=>Math.floor(earned(S)*(KEEP+.03*ll(S,'memo')));
-function prestige(S){if(!S.canP)return false;const keep=carry(S);if(endless(S)){S.dim++;S.pres=0}else S.pres++;S.canP=false;S.tree={};S.arcs=keep;S.slots=fillSlots(S);newRun(S);return true}
+function prestige(S){if(!S.canP)return false;const keep=carry(S);if(endless(S)){S.dim++;S.pres=0}else S.pres++;S.canP=false;S.tree={loop:1};S.arcs=keep;S.slots=fillSlots(S);newRun(S);return true}
 function heal(S,d,fx){const r=S.run,h=Math.min(d,derive(S).health-r.hp);if(h>0){r.hp+=h;fx('heal',h)}}
 // Arcs are only banked here, when a run ends.
 function endRun(S,won,fx){if(endless(S))S.edmg=Math.max(S.edmg,S.run.dmg);if(won){S.clears++;S.canP=true;S.run.arcs+=500*(1+.15*lv(S,'arc'))}S.arcs+=S.run.arcs;S.total+=S.run.arcs;S.light+=S.run.light;S.ltotal+=S.run.light;S.run.es=[];S.run.e=null;S.run.over=won?2:1;S.run.wait=5;S.run.shots=[];fx('end',won);}
 // r.es holds every enemy standing; r.e is the one you are attacking, always the first in the list.
+// From Dimension 3, one enemy in a group may support the others for as long as it stands.
+const ROLE=[{n:'Shield',t:'The others take 75% less damage, except from meteors'},{n:'Mender',t:'Heals the others'},{n:'Rally',t:'The others attack 50% faster'}];
+const SHIELD=0,MENDER=1,RALLY=2,ROLES=3;
+const helped=(r,e,k)=>r.es.some(o=>o!==e&&o.role===k);
+const guarded=(S,e)=>helped(S.run,e,SHIELD)?.25:1;
 const aim=r=>{r.e=r.es[0]||null};
 function target(S,e){const r=S.run,i=r.es.indexOf(e);if(i>0){r.es.splice(i,1);r.es.unshift(e);aim(r)}}
 // Shots already flying at an enemy that is gone are lost; meteors still land if anyone is left.
@@ -355,7 +365,7 @@ function drop(S,e){const r=S.run,i=r.es.indexOf(e);if(i>=0)r.es.splice(i,1);aim(
 // A splitter leaves two halves, fought one after the other. Only the last one counts as the kill.
 function split(S,e,fx){
  const r=S.run,first=!e.half,h=first?e.max*.4:e.max,i=r.es.indexOf(e);
- const o={hp:h,max:h,base:e.base,k:e.k,pos:e.pos,boss:e.boss,n:0,a:.2,age:0,col:e.col,stole:e.stole,id:++r.id,half:1,twin:first};
+ const o={hp:h,max:h,base:e.base,k:e.k,pos:e.pos,role:e.role,boss:e.boss,n:0,a:.2,age:0,col:e.col,stole:e.stole,id:++r.id,half:1,twin:first};
  r.es[i]=o;aim(r);clearShots(r,e.id);fx('split',first,o)}
 function kill(S,e,fx){
  const r=S.run;if(has(e.col,SPLIT)&&(!e.half||e.twin)){split(S,e,fx);return}
@@ -382,7 +392,7 @@ function damage(S,e,d){
  if(endless(S)){const[P,A]=worth(S,e),f=.8*dealt/e.base;r.pts+=P*f;r.arcs+=A*f}
  e.hp-=d}
 // Plain damage with no color effects: cleave and carry over.
-function splash(S,e,d,fx){damage(S,e,d);if(e.hp<=0)kill(S,e,fx)}
+function splash(S,e,d,fx){damage(S,e,d*guarded(S,e));if(e.hp<=0)kill(S,e,fx)}
 // Burning from the red power. Returns true if it finished the enemy.
 function smolder(S,e,dt,fx){
  if(!(e.fire>0))return false;
@@ -398,6 +408,7 @@ function hitEnemy(S,e,d,big,fx,crit,dot){
  if(E.armor)d=Math.max(d*.3,d-e.max*E.armor);
  if(e.frail)d*=1+.03*e.frail*pw(S,ORANGE);
  if(pw(S,ORANGE))e.frail=Math.min(10,(e.frail||0)+1);
+ const raw=d;if(!big)d*=guarded(S,e);
  damage(S,e,d);fx('hit',{d,big,crit},e);
  if(!big&&pw(S,RED))e.fire=(e.fire||0)+d*.25*pw(S,RED);
  if(pw(S,BLUE)){e.slow=3;e.slowBy=.2*pw(S,BLUE)}
@@ -406,7 +417,7 @@ function hitEnemy(S,e,d,big,fx,crit,dot){
  if(r.over)return;
  const near=!big&&ll(S,'cleave')?r.es.filter(o=>o!==e):[];
  if(e.hp<=0)kill(S,e,fx);
- for(const o of near)if(!r.over&&r.es.includes(o))splash(S,o,d*.1*ll(S,'cleave'),fx)}
+ for(const o of near)if(!r.over&&r.es.includes(o))splash(S,o,raw*.1*ll(S,'cleave'),fx)}
 function hurt(S,d,fx,quiet){
  const r=S.run;if(r.on.wall>0)return;r.hp-=d;fx(quiet?'chip':'hurt',d);
  if(r.hp<=0){if(r.wind){r.wind=0;r.hp=derive(S).health/2;fx('wind')}else{r.hp=0;endRun(S,false,fx)}}}
@@ -439,14 +450,16 @@ function step(S,dt,fx){
   if((b?!n:n<crowd(S)&&!r.e?.boss)&&(r.wait-=dt)<=0){
    const h=eHp(S,k)*(b?BOSS.hp:1);if(b)r.bossT=BOSS.time;let pos=0;while(r.es.some(o=>o.pos===pos))pos++;
    const e={hp:h,max:h,base:h,k,pos,boss:b,n:0,a:.4*Math.random()*(n?1:0)+(n?0:.4),age:0,col:pickColor(S,b),stole:0,id:++r.id};
+   if(S.dim>=ROLES&&!b&&e.col!==GOLD&&!r.es.some(o=>o.role>=0)&&Math.random()<.5)e.role=Math.random()*3|0;
    r.es.push(e);aim(r);r.wait=gap(S)/2;fx('spawn',0,e)}}
  for(const e of [...r.es]){
   if(r.over)return;if(!r.es.includes(e)||smolder(S,e,dt,fx))continue;
   if(e===r.e||e.col===GOLD)e.age+=dt;
   if(e.boss){const was=r.bossT;r.bossT-=dt;if(was>0&&r.bossT<=0)fx('enrage')}e.slow=(e.slow||0)-dt;
   if(e.col===GOLD&&e.age>10){drop(S,e);fx('flee');continue}
+  if(helped(r,e,MENDER))e.hp=Math.min(e.max,e.hp+e.max*.012*PACE*dt);
   if(E.regen)e.hp=Math.min(e.max,e.hp+e.max*E.regen*PACE*dt);
-  if(e.col!==GOLD)e.a+=PACE*(e.slow>0?1-e.slowBy:1)*(e.twin?2:1)*E.rate*(E.rage&&e.hp<e.max/2?E.rage:1)*dt;
+  if(e.col!==GOLD)e.a+=PACE*(e.slow>0?1-e.slowBy:1)*(e.twin?2:1)*(helped(r,e,RALLY)?1.5:1)*E.rate*(E.rage&&e.hp<e.max/2?E.rage:1)*dt;
   // Long fights turn deadly, so a stalemate always ends.
   while(e.a>=1){e.a--;if(Math.random()<.2*pw(S,YELLOW)){fx('dud',0,e);continue}r.side=-r.side;r.shots.push({w:'e',t:EHIT,side:r.side,col:e.col,from:e.id,pos:e.boss?-1:e.pos,pierce:E.pierce||0,d:(e.half?.5:1)*eDmg(S,e.k)*(e.boss?BOSS.dmg*(r.bossT<=0?2**(1-r.bossT/3):1):1.04**Math.max(0,e.age-20))})}}
  if(r.over)return;
@@ -492,6 +505,7 @@ function clean(o){
  // Version 1 kept auto-buy in the tree and had no prestige.
  S.own=o.own===true||o.tree?.auto>0;S.canP=o.v===1?S.clears>0:o.canP===true||(S.pres===END&&o.dim===undefined&&S.ebest>GOAL);S.t=num(o.t,Date.now(),Date.now());
  for(const k in TR)S.tree[k]=Math.floor(num(o.tree?.[k],0,TR[k].max));
+ if(freeLoop(S))S.tree.loop=1;
  const r=o.run;newRun(S);S.runs=Math.max(1,num(o.runs));
  if(r&&!r.over){const R=S.run;for(const k in ST)R.lv[k]=Math.floor(num(r.lv?.[k],R.lv[k],ST[k].max||2000));
   R.tier=Math.floor(num(r.tier,0,foes(S).length-1));R.k=Math.floor(num(r.k,0,endless(S)&&R.tier===EX.length-1?1e6:9));for(const k of['dmg','light','pts','arcs','time','mt'])R[k]=num(r[k]);R.ab=num(r.ab,AUTO,AUTO)||AUTO;
@@ -621,6 +635,14 @@ function bullet(cx,left,y0,y1,crit,h){
 // Where helper i of n floats: an arc over the circle, leaving the middle clear for its own shots.
 function dotAt(i,n){const a=-Math.PI/2+(i%2?1:-1)*(.62+Math.floor(i/2)*.52),q=PR()*(small()?2.7:2.55),b=calm.matches?0:Math.sin(now*2.2+i*1.9)*3;return[W/2+Math.cos(a)*q,PY()+Math.sin(a)*q+b]}
 const DR=()=>small()?4.5:7;
+// Support roles: a mark on the enemy that has one, and a line to everyone it helps.
+const MARK=[[[-.7,-.8,.7,-.8],[.7,-.8,.7,.1],[.7,.1,0,.9],[0,.9,-.7,.1],[-.7,.1,-.7,-.8]],[[0,-.8,0,.8],[-.8,0,.8,0]],[[-.7,0,0,-.7],[0,-.7,.7,0],[-.7,.7,0,0],[0,0,.7,.7]]];
+function support(r,t){
+ const h=r.es.find(e=>e.role>=0);if(!h)return;const[x,y,R]=at(h),q=Math.max(9,R*.24);
+ g.strokeStyle='#fff';g.lineWidth=1.5;
+ for(const e of r.es)if(e!==h&&e.col!==GOLD){const[X,Y,Q]=at(e),l=Math.hypot(X-x,Y-y)||1,a=(X-x)/l,b=(Y-y)/l;g.globalAlpha=.75;g.setLineDash([5,6]);g.lineDashOffset=calm.matches?0:-now*22;seg(x+a*R*1.05,y+b*R*1.05,X-a*Q*1.05,Y-b*Q*1.05);g.setLineDash([]);
+  if(h.role===SHIELD){g.save();g.translate(X,Y);g.rotate(Math.PI/8);const k=Q*1.24;for(let i=0;i<8;i++){const u=i*Math.PI/4;seg(Math.cos(u)*k,Math.sin(u)*k,Math.cos(u+Math.PI/4)*k,Math.sin(u+Math.PI/4)*k)}g.restore()}}
+ g.globalAlpha=1;const Y=y+(t<2?R*.75:0);g.fillStyle='#000';disc(x,Y,q*1.6);g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(x,Y,q*1.6,0,7);g.stroke();g.lineWidth=2.5;for(const m of MARK[h.role])seg(x+m[0]*q,Y+m[1]*q,x+m[2]*q,Y+m[3]*q)}
 function dotBody(x,y,c){const q=DR();glow(x,y,q*2.4,hue(c),.35);if(c===GHOST){g.strokeStyle='#fff';g.lineWidth=2;g.setLineDash([3,3]);g.beginPath();g.arc(x,y,q-1,0,7);g.stroke();g.setLineDash([])}else{g.fillStyle=hue(c);disc(x,y,q)}}
 function dotShot(x0,y0,x1,y1,left,c){
  const p=Math.max(0,Math.min(1,1-left/HIT)),x=x0+(x1-x0)*p,y=y0+(y1-y0)*p,q=Math.max(0,p-.16),X=x0+(x1-x0)*q,Y=y0+(y1-y0)*q,w=small()?2.2:3;
@@ -660,6 +682,7 @@ function draw(dt){
    if(!e.half){g.save();g.translate(X0,y);g.scale(k,k);g.rotate(spin(t));g.globalAlpha=.45;g.strokeStyle=late?COL[RED].h:hue(e.col);g.lineWidth=2;for(const q of EDG[t])seg(...q.map(v=>v*R*1.13));g.restore()}}
   if(e.fire>e.max*.002){const h=e.half?.55:k;kindle(x,y,h*R,f,t,dt)}
   if(e.col===GOLD){const o=t<2?R*.5+(t?R*.35:0):0;g.fillStyle='#ffd77a';g.font=`600 ${Math.round(R*.42)}px Jost,sans-serif`;g.fillText('10x',X0,y+o+R*.1);g.font='500 14px Jost,sans-serif';g.fillText(Math.max(0,Math.ceil(10-e.age))+'s left',X0,y+o+R*.1+18)}}
+ if(r.es.length>1)support(r,sides(S)-1);
  fire(dt);flash-=dt;
  for(const s of r.shots){
   const left=s.t-acc,[tx,ey,R]=at(r.es.find(e=>e.id===s.to)||(s.to===undefined&&crowd(S)>1?{pos:-1}:r.e)); // carry motion on between simulation steps
@@ -735,6 +758,7 @@ $('tree').insertAdjacentHTML('beforeend',Object.keys(TR).map(k=>`<button class="
 const LX=k=>14+LT[k].x*24,LY=k=>40+(3-LT[k].y)*115;
 $('ltree').querySelector('svg').innerHTML=Object.keys(LT).filter(k=>LT[k].q).map(k=>`<line id="m-${k}" x1="${LX(k)}%" y1="${LY(k)}" x2="${LX(LT[k].q)}%" y2="${LY(LT[k].q)}"/>`).join('');
 $('ltree').insertAdjacentHTML('beforeend',Object.keys(LT).map(k=>`<button class="n" id="z-${k}" style="left:${LX(k)}%;top:${LY(k)}px"><i></i><span>${LT[k].n}</span></button>`).join(''));
+$('msl').innerHTML=ROLE.map(o=>`<dt>${o.n}</dt><dd>${o.t}</dd>`).join('');
 const VAL={power:fmt,speed:v=>v.toFixed(2)+'/s',health:fmt,regen:v=>fmt(v)+'/s',guard:v=>(v*100).toFixed(1)+'%',meteor:fmt};
 // How many levels the Buy setting covers, and what they cost.
 function plan(k){let n=0,c=0,l=S.run.lv[k];const m=ST[k].max||1e9,w=q||500;while(n<w&&l<m){const x=cost(S,k,l);if(!q&&n&&c+x>S.run.pts)break;c+=x;n++;l++}return{n,c}}
@@ -771,7 +795,7 @@ function paint(){
  const r=S.run,D=derive(S),E=foe(S),X12=endless(S);
  set($('name'),E.n+(r.e?.boss?' boss':''));set($('pres'),String(X12?S.dim:S.pres));$('game').classList.toggle('dim',X12);set($('presl'),X12?'Dimension':S.dim>1?'Prestige, D'+S.dim:'Prestige');set($('earnl'),X12?'+'+fmt(r.over?0:r.light)+' Light':'');set($('pbtn'),S.pres>=END-1?'Dimension '+(S.dim+(X12?1:0))+' is ready':'Prestige is ready');set($('topres'),S.pres>=END-1?'Dimension '+(S.dim+(X12?1:0)):'Prestige');$('ladder').hidden=X12;// The name and trait wear the enemy's color, and hold it through the gap until the next one arrives.
  const at=S.pres+'.'+r.tier;if(r.e)nameC=r.e.col;else if(nameAt!==at||r.over)nameC=-1;nameAt=at;
- const co=nameC>=0?COL[nameC]:null;$('name').style.color=co?co.h:'';$('name').className=nameC===RAINBOW?'rb':nameC===GOLD?'au':'';set($('trait'),co?co.n+' '+co.t+(nameC===GOLD?'':'. '+(X12?'Damage pays':E.t)):X12?(S.canP?'Dimension '+(S.dim+1)+' is ready':'Beat the 20-gon to open Dimension '+(S.dim+1)):E.t);$('trait').style.color=co?co.h||'#fff':'';[...$('ladder').children].forEach((e,i)=>e.setAttribute('class',i<r.tier?'done':i===r.tier?'now':''));
+ const co=nameC>=0?COL[nameC]:null;$('name').style.color=co?co.h:'';$('name').className=nameC===RAINBOW?'rb':nameC===GOLD?'au':'';set($('trait'),co?co.n+' '+co.t+(nameC===GOLD?'':'. '+(X12?'Damage pays':E.t)):X12?(S.canP?'Dimension '+(S.dim+1)+' is ready':'Beat the 20-gon to open Dimension '+(S.dim+1)):E.t);$('trait').style.color=co?co.h||'#fff':'';{const h=r.es.length>1&&r.es.find(e=>e.role>=0);if(h){set($('trait'),ROLE[h.role].n+': '+ROLE[h.role].t.split(',')[0].replace(/^./,c=>c.toLowerCase()));$('trait').style.color='#fff'}}[...$('ladder').children].forEach((e,i)=>e.setAttribute('class',i<r.tier?'done':i===r.tier?'now':''));
  [...$('pips').children].forEach((e,i)=>e.className=i<r.k%KILLS||(r.k>=KILLS&&!(r.k%KILLS))?'on':'');$('pips').setAttribute('aria-label',r.k+' killed');
  set($('earnn'),'+'+fmt(r.over?0:r.arcs));$('topres').hidden=$('pbtn').hidden=!S.canP;set($('pts'),fmt(r.pts));set($('arcs'),fmt(S.arcs));
  const m=lv(S,'meteor')>0,rdy=m&&r.mt>=D.mcd&&!r.over,C=$('cast');C.hidden=!m;C.className=rdy?'ready':'';C.disabled=!rdy;
@@ -814,7 +838,7 @@ $('game').inert=!!view;
   const T=TR[sel],l=lv(S,sel),c=treeCost(S,sel),o=treeOpen(S,sel);
   set($('iname'),T.n+', level '+l+' of '+T.max);set($('idesc'),T.d+'.');$('ibuy').disabled=!o||l>=T.max||S.arcs<c;
   set($('ibuy'),l>=T.max?'Maxed':!o?(T.pres>S.pres?'Opens at prestige '+T.pres:T.gate&&S.best<T.gate?'Reach the Pentagon first':'Needs '+TR[T.q].n):'Buy for '+fmt(c)+' arcs')}
- if(view==='menu'){const mk=S.kc.join();if($('mast').dataset.k!==mk){$('mast').dataset.k=mk;$('mast').innerHTML=S.kc.map((n,i)=>{if(!n)return'';const l=masterLv(S,i),a=l?MASTER[l-1]:0,b=MASTER[l];return`<div>${EX_NAME(i)}<b>${l?'+'+Math.round(l*MBONUS*100)+'% damage':''}</b><span>${b?fmt(n)+' of '+fmt(b)+' broken':fmt(n)+' broken, mastered'}</span><i style="--w:${b?((n-a)/(b-a)*100).toFixed(1):100}%"></i></div>`}).join('')||'<span>Nothing broken yet.</span>'}$('quit').disabled=!!r.over;if(guideP!==S.pres+S.dim*99){guideP=S.pres+S.dim*99;$('mc').innerHTML=colorList(COL.filter(c=>S.dim>1||c.from<=S.pres),0)}const R=[['Furthest shape',EN[S.best].n],['Runs',fmt(S.runs)],['Shapes broken',fmt(S.kills)],['Arcs earned',fmt(S.total)],['Full clears',fmt(S.clears)],['Prestige',X12?'Complete':S.pres+' of 11'],...(lightOn(S)?[['Dimension',String(S.dim)]]:[]),['Bonus to all stats','+'+Math.round((bonus(S)-1)*100)+'%'],...(lightOn(S)?[['Most sides reached',String(Math.max(SIDES0,S.ebest))],['Light earned',fmt(S.ltotal)],['Best damage in one run',fmt(Math.max(S.edmg,r.dmg))]]:[])];
+ if(view==='menu'){$('msup').hidden=S.dim<ROLES;const mk=S.kc.join();if($('mast').dataset.k!==mk){$('mast').dataset.k=mk;$('mast').innerHTML=S.kc.map((n,i)=>{if(!n)return'';const l=masterLv(S,i),a=l?MASTER[l-1]:0,b=MASTER[l];return`<div>${EX_NAME(i)}<b>${l?'+'+Math.round(l*MBONUS*100)+'% damage':''}</b><span>${b?fmt(n)+' of '+fmt(b)+' broken':fmt(n)+' broken, mastered'}</span><i style="--w:${b?((n-a)/(b-a)*100).toFixed(1):100}%"></i></div>`}).join('')||'<span>Nothing broken yet.</span>'}$('quit').disabled=!!r.over;if(guideP!==S.pres+S.dim*99){guideP=S.pres+S.dim*99;$('mc').innerHTML=colorList(COL.filter(c=>S.dim>1||c.from<=S.pres),0)}const R=[['Furthest shape',EN[S.best].n],['Runs',fmt(S.runs)],['Shapes broken',fmt(S.kills)],['Arcs earned',fmt(S.total)],['Full clears',fmt(S.clears)],['Prestige',X12?'Complete':S.pres+' of 11'],...(lightOn(S)?[['Dimension',String(S.dim)]]:[]),['Bonus to all stats','+'+Math.round((bonus(S)-1)*100)+'%'],...(lightOn(S)?[['Most sides reached',String(Math.max(SIDES0,S.ebest))],['Light earned',fmt(S.ltotal)],['Best damage in one run',fmt(Math.max(S.edmg,r.dmg))]]:[])];
   if($('rec').children.length!==R.length*2)$('rec').innerHTML=R.map(()=>'<dt></dt><dd></dd>').join('');R.flat().forEach((v,i)=>set($('rec').children[i],v))}}
 
 for(const k in ST)$('s-'+k).onclick=()=>buyQ(k);
@@ -842,9 +866,9 @@ $('topres').onclick=$('pbtn').onclick=()=>{
  const nc=S.dim>1||X?-1:COL.findIndex(c=>c.from===S.pres&&c.n!=='Gold');$('pn').innerHTML=nc<0?'':'<br><b style="color:'+(COL[nc].h||'#fff')+'">'+COL[nc].n+'</b> for your health ring. '+PERK[nc];
  set($('pg'),'+'+Math.round(PB*100)+'% to every stat, forever (+'+Math.round((bonus(next)-1)*100)+'% in total)');
  set($('pu'),X?'Your upgrade tree, the rest of your arcs, your current run and your prestiges':'Your upgrade tree, the rest of your arcs and your current run');
- set($('pe'),X?many+', and tougher than in the last Dimension':x?many+', all rainbow':Math.round((tough({pres:p})-1)*100)+'% more health and damage than at the start');
+ set($('pe'),X?many+', and tougher than in the last Dimension'+(dim===ROLES?'. Some now shield, heal or rally the others':''):x?many+', all rainbow':Math.round((tough({pres:p})-1)*100)+'% more health and damage than at the start');
  set($('pgo'),x?'Enter Dimension '+dim:'Prestige now');
- $('pc').innerHTML=X?'':colorList(COL.filter(c=>x?c.n==='Rainbow'||c.n==='Gold':c.from<=p).sort((a,b)=>b.from-a.from),S.dim>1?0:p);$('pch').hidden=X;$('pd').showModal();$('pd').scrollTop=0};
+ $('pc').innerHTML=X?'':colorList(COL.filter(c=>x?c.n==='Rainbow'||c.n==='Gold':S.dim>1?c.n!=='Rainbow'||p>=c.from:c.from<=p).sort((a,b)=>b.from-a.from),S.dim>1?0:p);$('pch').hidden=X;$('pd').showModal();$('pd').scrollTop=0};
 $('pno').onclick=()=>$('pd').close();
 $('pgo').onclick=()=>{$('pd').close();if(prestige(S)){view='';sel='pow';store();paint();startCine()}};
 $('quit').onclick=()=>{if(!S.run.over)endRun(S,false,fx);show('')};
