@@ -138,7 +138,7 @@ dialog dl{grid-template-columns:auto 1fr;gap:6px 16px}
 <div class="scr"><button class="main" id="pbtn">Prestige is ready</button><div id="tree" class="tr"><svg aria-hidden="true"></svg><div id="root"></div></div><div id="ltree" class="tr" hidden><svg aria-hidden="true"></svg></div></div>
 <div id="info"><b id="iname"></b><p id="idesc"></p><button class="main" id="ibuy"></button></div></section>
 <section class="full" id="colors" aria-label="Ring colors" hidden><header><h2>Ring colors</h2><button id="c-colors">Close</button></header>
-<div class="scr"><div id="wheel" aria-hidden="true"></div><p id="cnote"></p><div id="slots"></div><h3 id="ph">Your powers</h3><p>Each color works while your health is above its part of the ring. Heal back up and it returns.</p><div id="picks"></div></div></section>
+<div class="scr"><div id="wheel" aria-hidden="true"></div><p id="cnote"></p><div id="slots"></div><h3 id="ph">Your powers</h3><p>Each color works while your health is above its part of the ring. Heal back up and it returns.</p><div id="picks"></div><div id="mcol" hidden><h3>Color meteor</h3><p>Every meteor picks one of these at random.</p><ul class="cols" id="mcl"></ul></div></div></section>
 <section class="full" id="dotp" aria-label="Dots" hidden><header><h2>Dots</h2><span id="dlight"></span><button id="c-dotp">Close</button></header>
 <div class="scr"><p>Dots fight beside your circle. They have no health, so nothing can stop them, and each lends you one color's power. Bosses in the Dimension pay Light when your run ends. It also buys upgrades in the Light tree.</p>
 <div id="dslots"></div><button class="main" id="dadd"></button>
@@ -232,7 +232,8 @@ const EX=Array.from({length:16},(_,i)=>({n:i?i+10+'-gon':'Decagon',t:'',rate:.7}
 const endless=S=>S.pres>=END, foes=S=>endless(S)?EX:EN, foe=S=>foes(S)[S.run.tier];
 const sides=S=>endless(S)?SIDES0+S.run.tier:S.run.tier+1;
 // Every prestige adds 10% to all stats, and all twelve steps of a finished Dimension keep counting.
-const bonus=S=>1+PB*(S.pres+12*(S.dim-1)), tough=S=>(S.pres?1.1:1)*(1+.15*S.pres+.05*S.pres**2)*(1+.12*Math.min(SLOTS,Math.max(0,S.pres-1)));
+const late=p=>p>7?7+(p-7)*LATE:p, LATE=.5; // prestiges 8 to 11 toughen more slowly
+const bonus=S=>1+PB*(S.pres+12*(S.dim-1)), tough=S=>(S.pres?1.1:1)*(1+.15*late(S.pres)+.05*late(S.pres)**2)*(1+.12*Math.min(SLOTS,Math.max(0,S.pres-1)));
 // Enemies come in groups: two in the Dimension, and one more in every Dimension after that, up to three.
 const crowd=S=>Math.min(3,S.dim-1+(endless(S)?2:1));
 const CHP=[1,1,.7,.55], CDM=[1,1,.7,.55], DHP=18, DDM=6, DHE=6, DDE=3, GOAL=20;
@@ -306,6 +307,7 @@ const TR={
  cast:{n:'Autocast',x:2,y:3,max:1,c:10000,g:1,q:'meteor',d:'Casts a ready meteor for you after 3 seconds. Casting it yourself deals 50% more damage'},
  gold2:{n:'Gold rush',x:4,y:4,max:10,c:200,g:1.6,q:'luck',pres:1,d:'+0.075% chance of a gold enemy per level, on top of 0.25%'},
  hurry:{n:'Hurry',x:0,y:4,max:10,c:80,g:1.5,q:'cdm',pres:1,d:'The next enemy appears 8% sooner per level. It takes 0.8 seconds to start with'},
+ huem:{n:'Color meteor',x:2,y:4,max:1,c:1000,g:1,q:'mcd',pres:2,d:'Each meteor takes a random color you have unlocked and adds its effect on impact. The Colors screen lists them'},
  over:{n:'Overdrive',x:0,y:-1.25,max:1,c:25,g:1,d:'Skill: attack twice as fast for 10 seconds. Recharges in 50'},
  wall:{n:'Barrier',x:1,y:-1.25,max:1,c:150,g:1,q:'over',d:'Skill: block all damage for 4 seconds. Recharges in 75'},
  focus:{n:'Focus',x:2,y:-1.25,max:1,c:600,g:1,q:'wall',d:'Skill: every shot is a critical hit for 8 seconds. Recharges in 60'},
@@ -388,6 +390,7 @@ function kill(S,e,fx){
  }
  else if(extra>0&&r.e&&ll(S,'over2'))splash(S,r.e,extra,fx)}
 function damage(S,e,d){
+ if(e.crack>0)d*=1+e.crackBy;
  const r=S.run,dealt=Math.min(d,Math.max(0,e.hp));r.dmg+=dealt;
  if(endless(S)){const[P,A]=worth(S,e),f=.8*dealt/e.base;r.pts+=P*f;r.arcs+=A*f}
  e.hp-=d}
@@ -421,13 +424,34 @@ function hitEnemy(S,e,d,big,fx,crit,dot){
 function hurt(S,d,fx,quiet){
  const r=S.run;if(r.on.wall>0)return;r.hp-=d;fx(quiet?'chip':'hurt',d);
  if(r.hp<=0){if(r.wind){r.wind=0;r.hp=derive(S).health/2;fx('wind')}else{r.hp=0;endRun(S,false,fx)}}}
+// What a colored meteor does on top of its damage. 'f' is the strength: rainbow does everything at a third.
+const METEOR={[RED]:'Burns for half its damage again.',[BLUE]:'Enemies attack 50% slower for 4 seconds.',[GREEN]:'You recover 10% of your health over 5 seconds.',[PURPLE]:'Restores 5% of your health for each enemy hit.',
+ [YELLOW]:'The next two attacks of each enemy misfire.',[BROWN]:'Refunds 40% of the charge.',[PINK]:'Each enemy hit drops a quarter of its points.',[ORANGE]:'Enemies take 25% more damage for 5 seconds.',
+ [SPLIT]:'A second meteor follows at half damage.',[GHOST]:'The next three hits pass through you.',[RAINBOW]:'Every effect at a third of its strength.'};
+const meteorColor=S=>{const a=unlocked(S);return lv(S,'huem')&&a.length?a[Math.random()*a.length|0]:-1};
+// Once per impact, before the damage lands.
+function impact(S,m){
+ const r=S.run,D=derive(S);if(!(m.col>=0))return;const f=m.col===RAINBOW?1/3:1,on=c=>has(m.col,c);
+ if(on(GREEN)){r.mend=5;r.mendBy=.02*f}
+ if(on(BROWN))r.mt=Math.min(D.mcd,r.mt+D.mcd*.4*f);
+ if(on(GHOST))r.veil=Math.max(r.veil||0,Math.round(3*f));
+ if(on(SPLIT)&&!m.echo)r.shots.push({w:'m',t:.3,d:m.d*.5*f,col:-1,echo:1})}
+// For every enemy hit that is still standing.
+function stain(S,e,m,fx){
+ if(!(m.col>=0))return;const f=m.col===RAINBOW?1/3:1,on=c=>has(m.col,c);
+ if(on(PURPLE))heal(S,derive(S).health*.05*f,fx);
+ if(on(PINK))S.run.pts+=worth(S,e)[0]*.25*f;
+ if(on(RED))e.fire=(e.fire||0)+m.d*.5*f;
+ if(on(BLUE)){e.chill=4;e.chillBy=.5*f}
+ if(on(YELLOW))e.dud=Math.max(e.dud||0,Math.ceil(2*f));
+ if(on(ORANGE)){e.crack=5;e.crackBy=.25*f}}
 function useSkill(S,k,fx){
  const r=S.run;if(r.over||!r.e||!lv(S,k)||r.cd[k]>0)return false;
  r.cd[k]=skCd(S,k);if(k==='echo')r.echo=1;else{r.on[k]=skDur(S,k)*(r.echo?2:1);r.echo=0}
  fx('skill',k);return true}
 function cast(S,manual,fx){
  const r=S.run,D=derive(S);if(r.over||!r.e||!lv(S,'meteor')||r.mt<D.mcd)return false;
- r.mt=0;const m={w:'m',t:.5,d:D.meteor*(manual?1.5:1)};r.shots.push(m);if(r.echo){r.echo=0;r.shots.push({...m,t:.8})}fx('cast');return true;}
+ r.mt=0;const m={w:'m',t:.5,d:D.meteor*(manual?1.5:1),col:meteorColor(S)};r.shots.push(m);if(r.echo){r.echo=0;r.shots.push({...m,t:.8,col:meteorColor(S)})}fx('cast',m.col);return true;}
 // How fast the meteor charges with these enemies standing.
 const held=r=>r.es.some(e=>e.col===BROWN)?0:r.es.some(e=>e.col===RAINBOW)?.5:1;
 function step(S,dt,fx){
@@ -438,6 +462,7 @@ function step(S,dt,fx){
   for(const c of r.act)if(!a.includes(c))fx('lost',c);for(const c of a)if(!r.act.includes(c))fx('back',c);r.act=a}
  heal(S,(D.regen+D.health*.01*pw(S,GREEN))*(r.rot>0?.4:1)*dt,fx);
  if(r.bt>0){r.bt-=dt;hurt(S,r.burn*dt,fx,true);if(r.over)return}
+ if(r.mend>0){r.mend-=dt;heal(S,D.health*r.mendBy*dt,fx)}
  r.slow-=dt;r.rot-=dt;r.ct-=dt;
  for(const k in r.on)r.on[k]=Math.max(0,r.on[k]-dt);
  for(const k in SK){r.cd[k]-=dt;if(lv(S,'reflex')&&r.cd[k]<=-3)useSkill(S,k,fx)}
@@ -455,13 +480,13 @@ function step(S,dt,fx){
  for(const e of [...r.es]){
   if(r.over)return;if(!r.es.includes(e)||smolder(S,e,dt,fx))continue;
   if(e===r.e||e.col===GOLD)e.age+=dt;
-  if(e.boss){const was=r.bossT;r.bossT-=dt;if(was>0&&r.bossT<=0)fx('enrage')}e.slow=(e.slow||0)-dt;
+  if(e.boss){const was=r.bossT;r.bossT-=dt;if(was>0&&r.bossT<=0)fx('enrage')}e.slow=(e.slow||0)-dt;if(e.crack>0)e.crack-=dt;if(e.chill>0)e.chill-=dt;
   if(e.col===GOLD&&e.age>10){drop(S,e);fx('flee');continue}
   if(helped(r,e,MENDER))e.hp=Math.min(e.max,e.hp+e.max*.012*PACE*dt);
   if(E.regen)e.hp=Math.min(e.max,e.hp+e.max*E.regen*PACE*dt);
-  if(e.col!==GOLD)e.a+=PACE*(e.slow>0?1-e.slowBy:1)*(e.twin?2:1)*(helped(r,e,RALLY)?1.5:1)*E.rate*(E.rage&&e.hp<e.max/2?E.rage:1)*dt;
+  if(e.col!==GOLD)e.a+=PACE*(1-Math.max(e.slow>0?e.slowBy:0,e.chill>0?e.chillBy:0))*(e.twin?2:1)*(helped(r,e,RALLY)?1.5:1)*E.rate*(E.rage&&e.hp<e.max/2?E.rage:1)*dt;
   // Long fights turn deadly, so a stalemate always ends.
-  while(e.a>=1){e.a--;if(Math.random()<.2*pw(S,YELLOW)){fx('dud',0,e);continue}r.side=-r.side;r.shots.push({w:'e',t:EHIT,side:r.side,col:e.col,from:e.id,pos:e.boss?-1:e.pos,pierce:E.pierce||0,d:(e.half?.5:1)*eDmg(S,e.k)*(e.boss?BOSS.dmg*(r.bossT<=0?2**(1-r.bossT/3):1):1.04**Math.max(0,e.age-20))})}}
+  while(e.a>=1){e.a--;if(e.dud>0?e.dud--:Math.random()<.2*pw(S,YELLOW)){fx('dud',0,e);continue}r.side=-r.side;r.shots.push({w:'e',t:EHIT,side:r.side,col:e.col,from:e.id,pos:e.boss?-1:e.pos,pierce:E.pierce||0,d:(e.half?.5:1)*eDmg(S,e.k)*(e.boss?BOSS.dmg*(r.bossT<=0?2**(1-r.bossT/3):1):1.04**Math.max(0,e.age-20))})}}
  if(r.over)return;
  if(r.e){
   const to=r.e.id;
@@ -473,7 +498,7 @@ function step(S,dt,fx){
   if((s.t-=dt)>0)continue;
   const i=r.shots.indexOf(s);if(i<0)continue;r.shots.splice(i,1);
   if(s.w==='e'){if(r.on.wall>0){fx('wall');continue}
-   if(Math.random()<.15*pw(S,GHOST)){fx('dodge');continue}
+   if(r.veil>0?r.veil--:Math.random()<.15*pw(S,GHOST)){fx('dodge');continue}
    if(r.act.includes(GHOST))s.col=-1;const G=D.guard-(r.ct>0?.02*r.cor:0),d=s.d*(1-(G>0?G*(1-s.pierce):G));
    if(has(s.col,RED)){r.burn=Math.max(r.bt>0?r.burn:0,d*.1);r.bt=4}
    if(has(s.col,ORANGE)){r.cor=r.ct>0?Math.min(5,r.cor+1):1;r.ct=5}
@@ -484,7 +509,7 @@ function step(S,dt,fx){
     if(has(s.col,PURPLE))by.hp=Math.min(by.max,by.hp+by.max*.025);
     if(has(s.col,PINK)){const x=r.pts*.02;r.pts-=x;by.stole+=x;if(x>=1)fx('steal',x)}}
    hurt(S,d,fx)}
-  else if(s.w==='m'){for(const e of [...r.es])if(!r.over&&r.es.includes(e))hitEnemy(S,e,s.d,true,fx)}
+  else if(s.w==='m'){impact(S,s);for(const e of [...r.es])if(!r.over&&r.es.includes(e)){stain(S,e,s,fx);hitEnemy(S,e,s.d,true,fx)}}
   else hitEnemy(S,r.es.find(e=>e.id===s.to),s.d,false,fx,s.c,s.w==='d');
   if(r.over)break}}
 /*END*/
@@ -553,6 +578,7 @@ const fx=(w,x,en)=>{
  if(w==='block')nums.push({x:ex,y:ey+R+6,t:.8,s:'blocked'});
  if(w==='chip')took+=x;if(w==='heal')healed+=x;
  if(w==='hurt'){pop(-1,x);ouch=.22;shake=Math.max(shake,.12)}
+ if(w==='cast'&&x>=0){nums=nums.filter(o=>!o.sk);nums.push({x:W/2,y:PY()-PR()-34,t:1.4,s:COL[x].n+' meteor',c:COL[x].h||hue(RAINBOW),b:1,sk:1})}
  if(w==='skill'){rings.push({x:W/2,y:PY(),r:PR(),t:.5});nums=nums.filter(o=>!o.sk);nums.push({x:W/2,y:PY()-PR()-34,t:1.4,s:SK[x].n,b:1,sk:1})}
  if(w==='wall')nums.push({x:W/2,y:PY()-PR()-20,t:.6,s:'blocked'});
  if(w==='enrage'){shake=.5;toast('The boss is enraged')}
@@ -687,8 +713,8 @@ function draw(dt){
  for(const s of r.shots){
   const left=s.t-acc,[tx,ey,R]=at(r.es.find(e=>e.id===s.to)||(s.to===undefined&&crowd(S)>1?{pos:-1}:r.e)); // carry motion on between simulation steps
   if(s.w==='m'){const p=Math.max(0,Math.min(1,1-left/.5)),x=cx+(1-p)*W*.4,y=-40+(ey+40)*p,q=R*.42,dx=W*.4,dy=-(ey+40),l=Math.hypot(dx,dy),ux=dx/l,uy=dy/l;
-   const G=g.createLinearGradient(x,y,x+ux*q*5,y+uy*q*5);G.addColorStop(0,'rgba(255,255,255,.7)');G.addColorStop(1,'rgba(255,255,255,0)');
-   g.fillStyle=G;g.beginPath();g.moveTo(x-uy*q,y+ux*q);g.lineTo(x+ux*q*5,y+uy*q*5);g.lineTo(x+uy*q,y-ux*q);g.fill();glow(x,y,q*2,'#fff',.4);g.fillStyle='#fff';disc(x,y,q);continue}
+   const G=g.createLinearGradient(x,y,x+ux*q*5,y+uy*q*5);const mh=hue(s.col??-1);G.addColorStop(0,mh);G.addColorStop(1,'transparent');
+   g.globalAlpha=.75;g.fillStyle=G;g.beginPath();g.moveTo(x-uy*q,y+ux*q);g.lineTo(x+ux*q*5,y+uy*q*5);g.lineTo(x+uy*q,y-ux*q);g.fill();g.globalAlpha=1;glow(x,y,q*2.2,mh,.5);g.fillStyle=mh;disc(x,y,q);if(s.col>=0){g.fillStyle='#fff';disc(x,y,q*.5)}continue}
   if(s.w==='d'){dotShot(...dotAt(s.i,S.dots.length),tx,ey+R*.4,left,s.col);continue}
   if(s.w==='p'){const dx=tx-cx,dy=py-ey-R*.35;g.save();g.translate(cx,py);g.rotate(Math.atan2(dx,dy));bullet(s.off?9:0,left,-pr,-Math.hypot(dx,dy),s.c,hue(s.col));g.restore()}
   else{const w=Math.min(W*.5,340),[fx0,fy,fR]=place(s.pos,s.pos<0);rotor(cx,left,s.side,s.col,[fR*.7+s.side*(fx0-cx),w,w,pr+10],[fy,fy+(py-fy)*.1,py,py],small()?11:16)}}
@@ -767,11 +793,12 @@ const set=(e,s)=>{if(e.textContent!==s)e.textContent=s};
 let nameC=-1,nameAt='',guideP=-1,slotSel=0,colKey='';
 const sw=c=>COL[c].n==='Ghost'?'repeating-linear-gradient(#fff 0 4px,#000 4px 8px)':COL[c].h||'linear-gradient(#f55,#fe4,#4e6,#4df,#b7f)';
 function paintColors(){
- const a=S.slots,n=a.length,u=unlocked(S),key=JSON.stringify([a,S.run.slots,S.pres,slotSel]);if(key===colKey)return;colKey=key;if(slotSel>=n)slotSel=0;
+ const a=S.slots,n=a.length,u=unlocked(S),key=JSON.stringify([a,S.run.slots,S.pres,S.dim,slotSel,lv(S,'huem')]);if(key===colKey)return;colKey=key;if(slotSel>=n)slotSel=0;
  $('wheel').style.background='conic-gradient('+a.map((c,i)=>{const A=i/n*360,B=(i+1)/n*360;return c===RAINBOW?['#f55','#fe4','#4e6','#4df','#b7f'].map((h,j)=>`${h} ${A+(B-A)*j/5}deg ${A+(B-A)*(j+1)/5}deg`).join():`${COL[c].h} ${A}deg ${B-3}deg,#000 ${B-3}deg ${B}deg`}).join()+')';
  $('cnote').textContent=JSON.stringify(a)!==JSON.stringify(S.run.slots)?'Saved. Your new ring starts with the next run.':n>1?'Tap a slot, then tap the color you want in it. Changes start with the next run.':'Your first color covers the whole ring.';
  $('slots').innerHTML=a.map((c,i)=>`<button id="sl${i}" aria-pressed="${i===slotSel&&n>1}"><i style="background:${sw(c)}"></i><div><b>${COL[c].n}</b> <span>${n===1||i===n-1?'Lasts until you die':(i?'Lost second':'Lost first')+', below '+Math.round((n-1-i)/n*100)+'% health'}</span></div></button>`).join('');
  $('picks').innerHTML=u.map(c=>`<button id="pk${c}"><i style="background:${sw(c)}"></i><div><b>${COL[c].n}${a.includes(c)?' <em>in ring</em>':''}</b><span>${PERK[c]}</span></div></button>`).join('');
+ $('mcol').hidden=!lv(S,'huem');$('mcl').innerHTML=u.map(c=>`<li><i style="background:${sw(c).replace('gradient(','gradient(90deg,')}"></i><span>${COL[c].n}. ${METEOR[c]}</span></li>`).join('');
  a.forEach((c,i)=>$('sl'+i).onclick=()=>{slotSel=i;paint()});
  // Picking a color already in the ring swaps the two slots.
  u.forEach(c=>$('pk'+c).onclick=()=>{const j=S.slots.indexOf(c),old=S.slots[slotSel];if(j>=0)S.slots[j]=old;S.slots[slotSel]=c;store();paint()})}
