@@ -40,7 +40,8 @@ h1.au{background-image:linear-gradient(100deg,#ffb21f 30%,#fffdf0 50%,#ffb21f 70
 #earn{position:absolute;left:16px;bottom:10px;font-size:13px;line-height:1.2;color:var(--dim);pointer-events:none}
 #earnl{display:block}#earn b{display:block;color:#fff;font-size:19px;font-weight:500}
 #over{position:absolute;inset:0;background:#000d;display:grid;place-content:center;text-align:center;gap:10px;padding:16px}
-#over h2{font-size:32px;font-weight:500;line-height:1.05;margin:0}#over p{margin:0;max-width:34ch}
+#over h2{font-size:32px;font-weight:500;line-height:1.05;margin:0}#over p{margin:0 auto;max-width:34ch}
+#over.mv #totree{order:-1}#pd>div:last-child{display:flex;flex-wrap:wrap;gap:8px}
 #over div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .main{background:#fff;color:#000;border-color:#fff;font-weight:500}
 .main:disabled{background:#222;border-color:#222;color:#aaa}
@@ -166,7 +167,8 @@ dialog dl{grid-template-columns:auto 1fr;gap:6px 16px}
 <p id="pi">You broke every shape. Prestige starts the climb again, a little stronger, against enemies that fight back in new ways.</p>
 <dl><dt>You gain</dt><dd><span id="pg"></span><span id="pn"></span></dd><dt>You keep</dt><dd><b id="pk"></b> to spend right away, plus Loop, auto-buy, your ring colors, color branches, shape mastery, records and past bonuses<span id="pk2"></span></dd><dt>You give up</dt><dd id="pu"></dd><dt>Enemies</dt><dd id="pe"></dd></dl>
 <div id="pch"><h3>Why enemies have color</h3><p>An enemy's color tells you what it does to you. White ones have no effect.</p></div><ul class="cols" id="pc"></ul>
-<div><button class="main" id="pgo">Prestige now</button> <button id="pno">Not yet</button></div></dialog>
+<div><button class="main" id="pgo">Prestige now</button> <button id="psp" hidden>Spend arcs first</button> <button id="pno">Not yet</button></div></dialog>
+<dialog id="cd"><h2 id="ct"></h2><p id="ci"></p><div class="row" style="margin:0"><button class="main" id="cgo"></button><button id="cno"></button></div></dialog>
 <script>
 {
 /*CORE*/
@@ -413,7 +415,8 @@ function autoTree(S){
  for(;;n++){const k=Object.keys(TR).filter(k=>treeOpen(S,k)&&lv(S,k)<TR[k].max).sort((a,b)=>treeCost(S,a)-treeCost(S,b))[0];if(!k||!buyTree(S,k))return n}}
 function heal(S,d,fx){const r=S.run,h=Math.min(d,derive(S).health-r.hp);if(h>0){r.hp+=h;fx('heal',h)}}
 // Arcs are only banked here, when a run ends.
-function endRun(S,won,fx){if(endless(S))S.edmg=Math.max(S.edmg,S.run.dmg);if(won){S.clears++;S.canP=true;S.run.arcs+=500*(1+.15*lv(S,'arc'))}S.arcs+=S.run.arcs;S.total+=S.run.arcs;S.light+=S.run.light;S.ltotal+=S.run.light;S.run.es=[];S.run.e=null;S.run.over=won?2:1;S.run.wait=5;S.run.shots=[];{const n=autoTree(S);if(n)fx('tree',n)}fx('end',won);}
+function endRun(S,won,fx){if(endless(S))S.edmg=Math.max(S.edmg,S.run.dmg);if(won){S.clears++;S.canP=true;S.run.arcs+=500*(1+.15*lv(S,'arc'))}S.arcs+=S.run.arcs;S.total+=S.run.arcs;S.light+=S.run.light;S.ltotal+=S.run.light;S.run.es=[];S.run.e=null;S.run.over=won?2:1;S.run.wait=5;S.run.shots=[];if(!won){const n=autoTree(S);if(n)fx('tree',n)} // after a clear, arcs are left for you to spend
+ fx('end',won);}
 // r.es holds every enemy standing; r.e is the one you are attacking, always the first in the list.
 // From Dimension 3, one enemy in a group may support the others for as long as it stands.
 const ROLE=[{n:'Shield',t:'The others take 75% less damage, except from meteors'},{n:'Mender',t:'Heals the others'},{n:'Rally',t:'The others attack 50% faster'}];
@@ -685,7 +688,7 @@ const fx=(w,x,en)=>{
  if(w==='goal')toast('Dimension '+(S.dim+1)+' is ready. Open the tree to enter');
  if(w==='new')toast(x===4&&!S.pres&&!lv(S,'meteor')?'Pentagon reached. A new branch opened in the tree: Meteor':foes(S)[x].n+' reached');
  if(w==='goal')ask=true;
- if(w==='end'){if(x){if(S.pres||S.dim>1)goIn=GOIN;else ask=true}bits=[];flames=[];if(!x)spray(W/2,PY(),20,-1);store();paint()}
+ if(w==='end'){if(x){if(!S.pres&&S.dim<2)ask=true;else if(canSpend(S))moving=true;else goIn=GOIN}bits=[];flames=[];if(!x)spray(W/2,PY(),20,-1);store();paint()}
  if(w==='start')paint()};
 // Damage pops up left of the health ring, healing on the right.
 const pop=(side,v)=>nums.push({x:W/2+side*(PR()+46),y:PY()+12,t:1,s:(side<0?'\u2212':'+')+fmt(Math.max(.1,v)),b:0});
@@ -955,9 +958,9 @@ function paint(){
   if(on){const a=sh?[]:nextCols(S),h=a.map(c=>c===GHOST?'#ddd':COL[c].h||'conic-gradient(#f55,#fe4,#4e6,#4df,#b7f,#f55)');
    N.firstChild.style.background=sh?'#000':a.length>1&&a.every(c=>COL[c].h)?`linear-gradient(90deg,${h[0]} 50%,${h[1]} 50%)`:a.length>1?h[a.findIndex(c=>c===RAINBOW)]:h[0];set(N.firstChild,sh?'5x':'');
    N.disabled=sh||!!r.swapped;N.setAttribute('aria-label',sh?'Next: meteor shower':'Next meteor: '+a.map(c=>COL[c].n).join(' and ')+(r.swapped?'':'. Tap to swap'))}}
- $('over').hidden=!r.over;$('again').className=goIn>0?'':'main';$('topres').className=goIn>0?'main':'';
+ $('over').hidden=!r.over;$('again').className=goIn>0||moving?'':'main';$('topres').className=goIn>0?'main':'';$('totree').className=moving?'main':'';set($('again'),goIn>0||moving?'Stay at '+hereName():'Run again');set($('totree'),moving?'Spend arcs':'Tree');if(goIn>0||moving)set($('topres'),'Go to '+nextName());$('over').classList.toggle('mv',moving);
  if(r.over){set($('ot'),r.over===2?'Every line is broken':'The circle is broken');
-  set($('op'),(r.over===2?'You cleared all ten shapes. ':'You reached the '+E.n+', kill '+(r.k+1)+(X12?'. You dealt '+fmt(r.dmg)+' damage. ':' of 10. '))+'This run earned '+fmt(r.arcs)+(r.arcs===1?' arc.':' arcs.')+(goIn>0?' '+(S.pres===END-1?'Dimension '+S.dim:'Prestige '+(S.pres+1))+' starts in '+Math.ceil(goIn)+'. Open the tree to spend arcs first.':ask?'':lv(S,'loop')?' Next run in '+Math.max(0,Math.ceil(r.wait))+'.':' Spend them in the tree.'))}
+  set($('op'),(r.over===2?'You cleared all ten shapes. ':'You reached the '+E.n+', kill '+(r.k+1)+(X12?'. You dealt '+fmt(r.dmg)+' damage. ':' of 10. '))+'This run earned '+fmt(r.arcs)+(r.arcs===1?' arc.':' arcs.')+(moving?' Spend your arcs on color upgrades before you move on. Those are yours to keep.':goIn>0?' '+nextName()+' starts in '+Math.ceil(goIn)+'.':ask?'':lv(S,'loop')?' Next run in '+Math.max(0,Math.ceil(r.wait))+'.':' Spend them in the tree.'))}
  $('sheet').hidden=!sheet;$('o-sheet').setAttribute('aria-expanded',sheet);
  for(const v of['treep','menu','colors','dotp'])$(v).hidden=view!==v;
  {const seen=lightOn(S),B=$('o-dotp'),can=seen&&(S.light>=(DOTCOST[S.dots.length]??1/0)||S.dots.length>0&&Object.keys(DU).some(k=>S.dl[k]<DU[k].max&&S.light>=dcost(S,k)));B.hidden=!seen;B.className=can?'hint':'';set(B.children[1],fmt(S.light)+' Light');if(view==='dotp')paintDots()}
@@ -1006,30 +1009,41 @@ for(const t of['a','c','s','l'])$('t-'+t).onclick=()=>{tab=t;paint();$('tree').p
 $('dadd').onclick=()=>{if(buyDot(S)){dotSel=S.dots.length-1;store();paint()}};
 $('o-sheet').onclick=()=>{sheet=!sheet;paint()};
 const show=v=>{const old=view;view=v;paint();$(v?'c-'+v:'o-'+old)?.focus({preventScroll:true});if(v==='treep'){const q=$('tree').parentNode;q.scrollTop=S.canP?0:q.scrollHeight}};
-for(const v of['treep','menu','colors','dotp']){$('o-'+v).onclick=()=>show(v);$('c-'+v).onclick=()=>show('')}
+for(const v of['treep','menu','colors','dotp']){$('o-'+v).onclick=()=>show(v);$('c-'+v).onclick=()=>v==='treep'?closeTree():show('')}
 // Tap an enemy to attack it first.
 $('cv').onclick=ev=>{if(cine){endCine();return}const b=cv.getBoundingClientRect(),X=ev.clientX-b.left,Y=ev.clientY-b.top;
  const e=S.run.es.map(e=>{const[x,y,R]=at(e);return{e,d:Math.hypot(X-x,Y-y)/R}}).filter(o=>o.d<1.35).sort((a,b)=>a.d-b.d)[0];if(e)target(S,e.e)};
 $('qty').onclick=()=>{q=q===1?10:q===10?0:1;paint()};
 $('ibuy').onclick=()=>{if(tab==='l'?buyLight(S,lsel):tab==='c'?buyColor(S,...csel):buyTree(S,sel)){store();paint()}};
 $('cast').onclick=()=>{cast(S,true,fx);paint()};
-$('again').onclick=()=>{goIn=0;newRun(S);store();paint()};
-$('totree').onclick=()=>show('treep');
+$('again').onclick=()=>{settle();newRun(S);store();paint()};
+$('totree').onclick=()=>moving?spendFirst():show('treep');
 $('auto').onclick=()=>{if(S.own){S.auto=!S.auto;S.run.ab=autoEvery(S)}else unlockAuto(S);store();paint()};
-// Clearing a prestige while you watch leads into the next one after a short countdown, so there is time to spend arcs.
-// It waits while a screen is open. The first prestige and each new Dimension ask first, because they explain what changes.
-const GOIN=8;let goIn=0,ask=false;
-function goPrestige(){goIn=0;ask=false;if($('pd').open)$('pd').close();if(prestige(S)){view='';sel='pow';store();paint();startCine()}}
+// Clearing a prestige while you watch offers a last chance to spend arcs. Closing the tree then asks whether to move on.
+// With nothing worth buying it moves on by itself. The first prestige and each new Dimension explain what changes first.
+const GOIN=3, IDLE=120;let goIn=0,ask=false,moving=false,idle=0;
+const canSpend=S=>canColor(S)||!S.ownT&&treeGate(S)&&S.arcs>=TREECOST;
+const nextName=()=>endless(S)?'Dimension '+(S.dim+1):S.pres===END-1?'Dimension '+S.dim:'Prestige '+(S.pres+1);
+const hereName=()=>endless(S)?'Dimension '+S.dim:'prestige '+S.pres;
+const settle=()=>{goIn=0;ask=moving=false;idle=0};
+function goPrestige(){settle();for(const d of['pd','cd'])if($(d).open)$(d).close();if(prestige(S)){view='';sel='pow';store();paint();startCine()}}
+function stayHere(){settle();if($('cd').open)$('cd').close();if(S.run.over)newRun(S);show('');store();paint()}
+function spendFirst(){goIn=0;moving=true;if($('pd').open)$('pd').close();tab=unlocked(S).length?'c':'a';show('treep');$('tree').parentNode.scrollTop=0}
+function closeTree(){
+ if(!moving||!S.canP){show('');return}
+ set($('ct'),'Move on to '+nextName().replace(' ','\u00a0')+'?');set($('ci'),'You have '+fmt(S.arcs)+' arcs left and will start with '+fmt(carry(S))+'. Color upgrades are yours to keep.');
+ set($('cgo'),'Go to '+nextName());set($('cno'),'Stay at '+hereName());$('cd').showModal()}
 function autoPrestige(dt){
- if(!S.canP){goIn=0;ask=false;return}
- const busy=!!view||$('pd').open;
+ if(!S.canP){settle();return}
+ const busy=!!view||$('pd').open||$('cd').open;
  if(ask&&S.run.over&&!busy){ask=false;openPrestige();return}
- if(!goIn)return;
- if(!S.run.over){goIn=0;return}
- S.run.wait=Math.max(S.run.wait,1); // Loop holds off until this is settled
- if(busy){goIn=Math.max(goIn,4);return}
- if((goIn-=dt)<=0)goPrestige()}
-$('topres').onclick=()=>goIn>0?goPrestige():openPrestige();
+ if(!moving&&!goIn)return;
+ if(S.run.over)S.run.wait=Math.max(S.run.wait,1);else{goIn=0;return} // Loop holds off until this is settled
+ if(busy){idle=0;return}
+ if(goIn){if((goIn-=dt)<=0)goPrestige();return}
+ if((idle+=dt)>IDLE&&lv(S,'loop')){settle();newRun(S);paint();openPrestige()}} // nobody is there: keep playing and ask later
+$('topres').onclick=()=>goIn>0||moving?goPrestige():openPrestige();
+$('cgo').onclick=goPrestige;$('cno').onclick=stayHere;$('psp').onclick=spendFirst;
 $('pbtn').onclick=()=>openPrestige();
 function openPrestige(){
  const X=endless(S),p=X?0:S.pres+1,dim=S.dim+(X?1:0),x=p===END||X,next={...S,pres:p,dim},many=['','One enemy','Two enemies','Three enemies'][crowd(next)]+' at once';
@@ -1041,14 +1055,14 @@ function openPrestige(){
  set($('pu'),X?'Your arc tree, the rest of your arcs, your current run and your prestiges':'Your arc tree, the rest of your arcs and your current run');
  set($('pe'),X?many+', and tougher than in the last Dimension'+(dim===ROLES?'. Some now shield, heal or rally the others':''):x?many+', all rainbow':Math.round((tough({pres:p})-1)*100)+'% more health and damage than at the start');
  set($('pgo'),x?'Enter Dimension '+dim:'Prestige now');
- $('pc').innerHTML=X?'':colorList(COL.filter(c=>x?c.n==='Rainbow'||c.n==='Gold':S.dim>1?c.n!=='Rainbow'||p>=c.from:c.from<=p).sort((a,b)=>b.from-a.from),S.dim>1?0:p);$('pch').hidden=X;$('pd').showModal();$('pd').scrollTop=0}
+ $('pc').innerHTML=X?'':colorList(COL.filter(c=>x?c.n==='Rainbow'||c.n==='Gold':S.dim>1?c.n!=='Rainbow'||p>=c.from:c.from<=p).sort((a,b)=>b.from-a.from),S.dim>1?0:p);$('pch').hidden=X;$('psp').hidden=!canSpend(S);$('pd').showModal();$('pd').scrollTop=0}
 $('pno').onclick=()=>$('pd').close();
 $('pgo').onclick=goPrestige;
 $('quit').onclick=()=>{if(!S.run.over)endRun(S,false,fx);show('')};
 $('exp').onclick=async()=>{store();const c=btoa(JSON.stringify(S));$('code').value=c;try{await navigator.clipboard.writeText(c);$('smsg').textContent='Copied.'}catch{$('code').select();$('smsg').textContent='Select the code above and copy it.'}};
 $('imp').onclick=()=>{let o=null;try{o=clean(JSON.parse(atob($('code').value.trim())))}catch{}if(!o){$('smsg').textContent='That code could not be read. Your current progress is unchanged.';return}S=o;S.t=Date.now();store();$('code').value='';$('smsg').textContent='Loaded.';paint()};
 $('wipe').onclick=()=>{if(performance.now()<wipeT){S=fresh();newRun(S);store();wipeT=0;$('wipe').textContent='Erase all progress';$('smsg').textContent='Erased.';paint()}else{wipeT=performance.now()+4000;$('wipe').textContent='Press again to erase everything'}};
-addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'||$('pd').open||cine&&(endCine(),true)||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;if(e.key==='Escape'){if(view)show('');else if(sheet){sheet=false;paint()}return}const k=Object.keys(ST)[e.key-1];const sk=S.run.eq['qwer'.indexOf(e.key.toLowerCase())];if(sk){useSkill(S,sk,fx);return}if(k)buyQ(k);else if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();cast(S,true,fx)}});
+addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'||$('pd').open||$('cd').open||cine&&(endCine(),true)||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;if(e.key==='Escape'){if(view==='treep')closeTree();else if(view)show('');else if(sheet){sheet=false;paint()}return}const k=Object.keys(ST)[e.key-1];const sk=S.run.eq['qwer'.indexOf(e.key.toLowerCase())];if(sk){useSkill(S,sk,fx);return}if(k)buyQ(k);else if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();cast(S,true,fx)}});
 
 // Time away is played out by the same simulation, up to eight hours.
 function away(sec){
@@ -1058,7 +1072,7 @@ function away(sec){
 function frame(ms){
  const dt=last?(ms-last)/1000:0;last=ms;now=ms/1000;
  if(cine){drawCine(Math.min(dt,.05));requestAnimationFrame(frame);return}
- if(dt>2){const had=S.canP&&!goIn&&!ask;goIn=0;ask=false;acc=0;away(dt);if(S.canP&&(!had||dt>60)&&!$('pd').open)openPrestige()}else{autoPrestige(dt);if(cine){requestAnimationFrame(frame);return}acc+=dt;while(acc>=STEP){acc-=STEP;step(S,STEP,fx)}}
+ if(dt>2){const had=S.canP&&!goIn&&!ask&&!moving;settle();if($('cd').open)$('cd').close();acc=0;away(dt);if(S.canP&&(!had||dt>60)&&!$('pd').open)openPrestige()}else{autoPrestige(dt);if(cine){requestAnimationFrame(frame);return}acc+=dt;while(acc>=STEP){acc-=STEP;step(S,STEP,fx)}}
  draw(Math.min(dt,.05));
  for(const k in SK)if(lv(S,k)){const r=S.run,m=k==='echo'?0:r.on[k];$('sk-'+k).style.setProperty('--p',m>0?Math.min(1,m/skDur(S,k)):k==='echo'&&r.echo?1:1-Math.max(0,r.cd[k])/skCd(S,k))}
  if(lv(S,'meteor'))$('cast').style.setProperty('--p',Math.min(1,(S.run.mt+(held(S.run)?acc:0))/derive(S).mcd));
