@@ -116,7 +116,7 @@ h1.au{background-image:linear-gradient(100deg,#ffb21f 30%,#fffdf0 50%,#ffb21f 70
 #colors p,#dotp p{margin:0 0 10px;line-height:1.35}:is(#picks,#dpicks) em{font-style:normal;color:var(--dim);font-weight:400}
 #o-colors span{display:flex;justify-content:center;gap:4px;padding-top:6px}#o-colors i{width:18px;height:6px;border-radius:3px}
 #info{background:#000;border-top:1px solid var(--line);padding:10px 16px 12px}
-#info p{margin:2px 0 8px;color:var(--dim);line-height:1.3}#info button{width:100%}
+#info p{margin:2px 0 8px;color:var(--dim);line-height:1.3}#info button{width:100%}#info #ival{color:#fff;font-weight:500}.n em{display:block;font-style:normal;font-weight:500;color:#fff;background:#000;width:fit-content;margin:0 auto;padding:0 3px}.n em:empty{display:none}.n.lv span{white-space:nowrap}
 #pbtn{width:100%;margin-bottom:12px}
 dialog{background:#000;color:#fff;border:1px solid #fff;padding:20px;width:min(448px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto}
 dialog::backdrop{background:#000c}
@@ -147,7 +147,7 @@ dialog dl{grid-template-columns:auto 1fr;gap:6px 16px}
 <section class="full" id="treep" aria-label="Upgrade tree" hidden><header><h2>Tree</h2><span id="tarcs"></span><button id="c-treep">Close</button></header>
 <div id="ttabs" hidden><button id="t-a">Arcs</button><button id="t-c">Colors</button><button id="t-s">Skills</button><button id="t-l">Light</button></div>
 <div class="scr"><button class="main" id="pbtn">Prestige is ready</button><button id="gard" hidden><b></b><span></span></button><div id="ctree" hidden><p>Beating a prestige opens that color's branch. Upgrades are yours to keep, and work while the color is in your ring or on a dot.</p><div id="crows"></div><p id="cnext"></p></div><div id="tree" class="tr"><svg aria-hidden="true"></svg><div id="root"></div></div><div id="stree" hidden><p id="snote"></p><div class="sq" id="sslots"></div><div id="srows"></div></div><div id="ltree" class="tr" hidden><svg aria-hidden="true"></svg></div></div>
-<div id="info"><b id="iname"></b><p id="idesc"></p><button class="main" id="ibuy"></button></div></section>
+<div id="info"><b id="iname"></b><p id="idesc"></p><p id="ival" hidden></p><button class="main" id="ibuy"></button></div></section>
 <section class="full" id="colors" aria-label="Ring colors" hidden><header><h2>Ring colors</h2><button id="c-colors">Close</button></header>
 <div class="scr"><div id="wheel" aria-hidden="true"></div><p id="cnote"></p><div id="slots"></div><h3 id="ph">Your powers</h3><p>Each color works while your health is above its part of the ring. Heal back up and it returns.</p><div id="picks"></div><div id="mcol" hidden><h3>Color meteor</h3><p>Every meteor picks from these at random.</p><ul class="cols" id="mcl"></ul></div></div></section>
 <section class="full" id="dotp" aria-label="Dots" hidden><header><h2>Dots</h2><span id="dlight"></span><button id="c-dotp">Close</button></header>
@@ -201,9 +201,13 @@ const COL=[
  {n:'Rainbow',h:'',from:11,t:'has every effect',d:'Every harmful effect at once, though your meteor still charges at half speed. Pays triple points until the Dimension, where damage pays instead.'}];
 const RED=0,BLUE=1,GREEN=2,PURPLE=3,GOLD=4,YELLOW=5,BROWN=6,PINK=7,ORANGE=8,SPLIT=9,GHOST=10,RAINBOW=11;
 // Beating a prestige turns its color into a power for the health ring.
-const PERK={[RED]:'Your shots burn for 25% extra damage over time.',[BLUE]:'Your shots slow enemy attacks by 20%.',[GREEN]:'You recover 1% of your health every second.',
- [PURPLE]:'Each hit restores 0.3% of your health.',[YELLOW]:'One in five enemy attacks misfires.',[BROWN]:'Your meteor charges 50% faster.',[PINK]:'You earn 25% more points.',
- [ORANGE]:'Each hit makes the enemy take 3% more damage, up to 30%.',[SPLIT]:'A quarter of your shots split into two.',[GHOST]:'15% of enemy hits pass through you, and color effects never stick.',[RAINBOW]:'Every other power at a third of its strength.'};
+// Each takes its strength: 1 is the plain color, more with Deeper, less on a dot.
+const num2=v=>String(Math.round(v*100)/100);
+const PERK={[RED]:f=>`Your shots burn for ${num2(25*f)}% extra damage over time.`,[BLUE]:f=>`Your shots slow enemy attacks by ${num2(20*f)}%.`,[GREEN]:f=>`You recover ${num2(f)}% of your health every second.`,
+ [PURPLE]:f=>`Each hit restores ${num2(.3*f)}% of your health.`,[YELLOW]:f=>`${num2(20*f)}% of enemy attacks misfire.`,[BROWN]:f=>`Your meteor charges ${num2(50*f)}% faster.`,[PINK]:f=>`You earn ${num2(25*f)}% more points.`,
+ [ORANGE]:f=>`Each hit makes the enemy take ${num2(3*f)}% more damage, up to ${num2(30*f)}%.`,[SPLIT]:f=>`${num2(25*f)}% of your shots split into two.`,[GHOST]:(f,dot)=>`${num2(15*f)}% of enemy hits pass through you${dot?'':', and color effects never stick'}.`,[RAINBOW]:f=>`Every other power at ${num2(33*f)}% strength.`};
+const deeper=(S,c,l=S.cu[c][0])=>1+.25*l;
+const perk=(S,c)=>PERK[c](deeper(S,c)), dotPerk=(S,c)=>PERK[c](deeper(S,c)*dval(S,'pot'),true);
 const SLOTS=3, unlocked=S=>COL.map((_,i)=>i).filter(i=>i!==GOLD&&(S.dim>1||COL[i].from<S.pres));
 const dotColors=S=>unlocked(S).filter(c=>c!==RAINBOW); // dots hold a single color each
 function fillSlots(S,want=S.slots){
@@ -600,6 +604,18 @@ function step(S,dt,fx){
   else if(s.w==='m'){impact(S,s);for(const e of [...r.es])if(!r.over&&r.es.includes(e)){stain(S,e,s,fx);hitEnemy(S,e,s.d,true,fx)}}
   else hitEnemy(S,r.es.find(e=>e.id===s.to),s.d,false,fx,s.c,s.w==='d');
   if(r.over)break}}
+// What each leveled upgrade gives at level l, for the tree.
+const pc=(v,sign='+')=>sign+num2(v)+'%';
+const short=n=>n<1000?num2(n):n<1e6?num2(n/1e3)+'K':num2(n/1e6)+'M';
+const TV={pow:l=>pc(20*l),spd:l=>pc(8*l),hp:l=>pc(20*l),gold:l=>pc(20*l),crit:l=>pc(4*l,''),grd:l=>'+'+2*l+' levels',arc:l=>pc(15*l),cdm:l=>num2(2+.25*l)+'x',msz:l=>pc(25*l),
+ head:l=>l?short(50*3**(l-1))+' pts':'0 pts',reg:l=>num2(.36*l)+'%/s',luck:l=>pc(4*l,''),mcd:l=>pc(10*l),gold2:l=>num2(.25+.075*l)+'%',hurry:l=>num2(.8*(1-.08*l))+'s',quick:l=>AUTO-3*l+'s'};
+const LV={might:l=>pc(20*l),cleave:l=>pc(10*l,''),bulk:l=>pc(20*l),feast:l=>pc(4+2*l,''),shell:l=>l+'s',recall:l=>pc(8*l),linger:l=>pc(10*l),star:l=>pc(25*l),rich:l=>pc(20*l),prism:l=>pc(20*l),memo:l=>pc(5+3*l,'')};
+const DV={[RED]:25,[BLUE]:20,[GREEN]:1,[PURPLE]:.3,[YELLOW]:20,[BROWN]:50,[PINK]:25,[ORANGE]:3,[SPLIT]:25,[GHOST]:15,[RAINBOW]:33};
+const deepVal=(c,l)=>num2(DV[c]*(1+.25*l))+'%'+(c===GREEN?'/s':'');
+// The circle's own numbers before and after a purchase. 'bag' and 'k' say where the level lives.
+function statChange(S,bag,k){
+ const a=derive(S),old=bag[k];bag[k]=(old||0)+1;const b=derive(S);bag[k]=old;
+ return[['power','Attack power'],['speed','Attack speed'],['health','Health'],['regen','Regen'],...(lv(S,'meteor')?[['meteor','Meteor'],['mcd','Meteor charge']]:[])].filter(([k])=>Math.abs(b[k]/a[k]-1)>1e-9).map(([k,n])=>({k,n,a:a[k],b:b[k]}))}
 /*END*/
 
 const $=i=>document.getElementById(i),KEY='dot-v-lines';
@@ -863,7 +879,7 @@ function drawCine(dt){
  const text=(s,y,px,col,a,w=500)=>{g.globalAlpha=ease(a);g.fillStyle=col;let z=px;do g.font=`${w} ${z}px Jost,sans-serif`;while(g.measureText(s).width>W-28&&--z>11);g.fillText(s,cx,y);g.globalAlpha=1};
  text(S.pres===END||!S.pres?'Dimension '+S.dim:'Prestige '+S.pres,cy+pr+68,34,'#fff',(b-.3)/.3);
  text('+10% to every stat',cy+pr+94,17,'#fff',(b-.6)/.3);
- if(neu>=0){text(COL[neu].n+(S.slots.includes(neu)?' joins your ring':' power unlocked'),cy+pr+126,19,COL[neu].h||'#fff',(b-1)/.3,600);text(PERK[neu],cy+pr+148,15,'#fff',(b-1)/.3)}
+ if(neu>=0){text(COL[neu].n+(S.slots.includes(neu)?' joins your ring':' power unlocked'),cy+pr+126,19,COL[neu].h||'#fff',(b-1)/.3,600);text(perk(S,neu),cy+pr+148,15,'#fff',(b-1)/.3)}
  if(b>1.5){const f=ease((b-1.5)/.9),R=ER()*.8,y=Math.max(R+44,H*.2);shape(cx,y,1,f,sides(S)-1,foeC,R);
   text(!S.pres||S.pres===END?(crowd(S)===2?'Two':'Three')+' enemies at once':'New enemy: '+COL[foeC].n.toLowerCase(),y-R-16,17,foeC<0?'#fff':COL[foeC].h||'#fff',(b-1.8)/.3)}
  text('Tap to continue',H-14,14,'#a3a3a3',(b-2.2)/.3);
@@ -880,10 +896,10 @@ $('sks').innerHTML=Object.keys(SK).map(k=>`<button class="sk" id="sk-${k}" aria-
 for(const k in SK)$('sk-'+k).onclick=()=>{useSkill(S,k,fx);paint()};
 const X=k=>10+TR[k].x*20,Y=k=>478-TR[k].y*90, TK=Object.keys(TR).filter(k=>!TR[k].sk);
 $('tree').querySelector('svg').innerHTML=TK.map(k=>{const p=TR[k].q;return`<line id="l-${k}" x1="${X(k)}%" y1="${Y(k)}" x2="${p?X(p):50}%" y2="${p?Y(p):514}"/>`}).join('');
-$('tree').insertAdjacentHTML('beforeend',TK.map(k=>`<button class="n" id="n-${k}" style="left:${X(k)}%;top:${Y(k)}px"><i></i><span>${TR[k].n}</span></button>`).join(''));
+$('tree').insertAdjacentHTML('beforeend',TK.map(k=>`<button class="n" id="n-${k}" style="left:${X(k)}%;top:${Y(k)}px"><i></i><span>${TR[k].n}</span><em></em></button>`).join(''));
 const LX=k=>14+LT[k].x*24,LY=k=>40+(3-LT[k].y)*115;
 $('ltree').querySelector('svg').innerHTML=Object.keys(LT).filter(k=>LT[k].q).map(k=>`<line id="m-${k}" x1="${LX(k)}%" y1="${LY(k)}" x2="${LX(LT[k].q)}%" y2="${LY(LT[k].q)}"/>`).join('');
-$('ltree').insertAdjacentHTML('beforeend',Object.keys(LT).map(k=>`<button class="n" id="z-${k}" style="left:${LX(k)}%;top:${LY(k)}px"><i></i><span>${LT[k].n}</span></button>`).join(''));
+$('ltree').insertAdjacentHTML('beforeend',Object.keys(LT).map(k=>`<button class="n" id="z-${k}" style="left:${LX(k)}%;top:${LY(k)}px"><i></i><span>${LT[k].n}</span><em></em></button>`).join(''));
 $('msl').innerHTML=ROLE.map(o=>`<dt>${o.n}</dt><dd>${o.t}</dd>`).join('');
 const VAL={power:fmt,speed:v=>v.toFixed(2)+'/s',health:fmt,regen:v=>fmt(v)+'/s',guard:v=>(v*100).toFixed(1)+'%',meteor:fmt};
 // How many levels the Buy setting covers, and what they cost.
@@ -893,11 +909,11 @@ const set=(e,s)=>{if(e.textContent!==s)e.textContent=s};
 let nameC=-1,nameAt='',guideP=-1,slotSel=0,colKey='';
 const sw=c=>COL[c].n==='Ghost'?'repeating-linear-gradient(#fff 0 4px,#000 4px 8px)':COL[c].h||'linear-gradient(#f55,#fe4,#4e6,#4df,#b7f)';
 function paintColors(){
- const a=S.slots,n=a.length,u=unlocked(S),key=JSON.stringify([a,S.run.slots,S.pres,S.dim,slotSel,lv(S,'huem')]);if(key===colKey)return;colKey=key;if(slotSel>=n)slotSel=0;
+ const a=S.slots,n=a.length,u=unlocked(S),key=JSON.stringify([a,S.run.slots,S.pres,S.dim,slotSel,lv(S,'huem'),S.cu]);if(key===colKey)return;colKey=key;if(slotSel>=n)slotSel=0;
  $('wheel').style.background='conic-gradient('+a.map((c,i)=>{const A=i/n*360,B=(i+1)/n*360;return c===RAINBOW?['#f55','#fe4','#4e6','#4df','#b7f'].map((h,j)=>`${h} ${A+(B-A)*j/5}deg ${A+(B-A)*(j+1)/5}deg`).join():`${COL[c].h} ${A}deg ${B-3}deg,#000 ${B-3}deg ${B}deg`}).join()+')';
  $('cnote').textContent=JSON.stringify(a)!==JSON.stringify(S.run.slots)?'Saved. Your new ring starts with the next run.':n>1?'Tap a slot, then tap the color you want in it. Changes start with the next run.':'Your first color covers the whole ring.';
  $('slots').innerHTML=a.map((c,i)=>`<button id="sl${i}" aria-pressed="${i===slotSel&&n>1}"><i style="background:${sw(c)}"></i><div><b>${COL[c].n}</b> <span>${n===1||i===n-1?'Lasts until you die':(i?'Lost second':'Lost first')+', below '+Math.round((n-1-i)/n*100)+'% health'}</span></div></button>`).join('');
- $('picks').innerHTML=u.map(c=>`<button id="pk${c}"><i style="background:${sw(c)}"></i><div><b>${COL[c].n}${a.includes(c)?' <em>in ring</em>':''}</b><span>${PERK[c]}</span></div></button>`).join('');
+ $('picks').innerHTML=u.map(c=>`<button id="pk${c}"><i style="background:${sw(c)}"></i><div><b>${COL[c].n}${a.includes(c)?' <em>in ring</em>':''}</b><span>${perk(S,c)}</span></div></button>`).join('');
  $('mcol').hidden=!lv(S,'huem');$('mcl').innerHTML=u.map(c=>`<li><i style="background:${sw(c).replace('gradient(','gradient(90deg,')}"></i><span>${COL[c].n}. ${METEOR[c]}</span></li>`).join('');
  a.forEach((c,i)=>$('sl'+i).onclick=()=>{slotSel=i;paint()});
  // Picking a color already in the ring swaps the two slots.
@@ -906,40 +922,45 @@ const colorList=(a,fresh)=>a.map(c=>`<li><i style="background:${c.n==='Gold'?'li
 let dotSel=0,dotKey='';
 function paintDots(){
  const n=S.dots.length,next=DOTCOST[n],pc=x=>Math.round(x*100)+'%';set($('dlight'),fmt(S.light)+' Light');
- const key=JSON.stringify([S.dots,S.dl,Math.floor(S.light),dotSel]);if(key===dotKey)return;dotKey=key;if(dotSel>=n)dotSel=0;
- $('dslots').innerHTML=S.dots.map((c,i)=>`<button id="ds${i}" aria-pressed="${i===dotSel}"><i style="background:${sw(c)}"></i><div><b>Dot ${i+1}: ${COL[c].n}</b><span>${PERK[c]}</span></div></button>`).join('');
+ const key=JSON.stringify([S.cu,S.dots,S.dl,Math.floor(S.light),dotSel]);if(key===dotKey)return;dotKey=key;if(dotSel>=n)dotSel=0;
+ $('dslots').innerHTML=S.dots.map((c,i)=>`<button id="ds${i}" aria-pressed="${i===dotSel}"><i style="background:${sw(c)}"></i><div><b>Dot ${i+1}: ${COL[c].n}</b><span>${dotPerk(S,c)}</span></div></button>`).join('');
  $('dadd').disabled=next===undefined||S.light<next;$('dadd').textContent=next===undefined?'All five dots unlocked':(n?'Add another dot':'Unlock your first dot')+' for '+fmt(next)+' Light';
  $('dcol').hidden=!n;$('dch').textContent='Color for dot '+(dotSel+1);
- $('dpicks').innerHTML=n?dotColors(S).map(c=>{const j=S.dots.indexOf(c);return`<button id="dp${c}"><i style="background:${sw(c)}"></i><div><b>${COL[c].n}${j>=0?` <em>on dot ${j+1}</em>`:''}</b><span>${PERK[c]}</span></div></button>`}).join(''):'';
+ $('dpicks').innerHTML=n?dotColors(S).map(c=>{const j=S.dots.indexOf(c);return`<button id="dp${c}"><i style="background:${sw(c)}"></i><div><b>${COL[c].n}${j>=0?` <em>on dot ${j+1}</em>`:''}</b><span>${dotPerk(S,c)}</span></div></button>`}).join(''):'';
  $('dups').innerHTML=Object.keys(DU).map(k=>{const u=DU[k],l=S.dl[k],mx=l>=u.max,c=dcost(S,k),can=n&&!mx&&S.light>=c;return`<button id="du-${k}" class="${can?'can':''}" ${can?'':'disabled'}><b>${u.n}</b><b>${mx?'Max':fmt(c)+' Light'}</b><span>${pc(dval(S,k))}${mx?'':' → '+pc(dval(S,k)+u.per)} ${u.d}</span><span>Lv ${l}</span></button>`}).join('');
  S.dots.forEach((_,i)=>$('ds'+i).onclick=()=>{dotSel=i;paint()});
  if(n)dotColors(S).forEach(c=>$('dp'+c).onclick=()=>{const j=S.dots.indexOf(c),old=S.dots[dotSel];if(j>=0)S.dots[j]=old;S.dots[dotSel]=c;store();paint()});
  for(const k in DU)$('du-'+k).onclick=()=>{if(upDot(S,k)){store();paint()}}}
 let tab='a',lsel='might',csel=[RED,0];
+// "+60% → +80%", then what it does to your own numbers.
+function showValue(f,l,max,ch){
+ const a=[];if(f)a.push(l>=max?f(l):f(l)+' → '+f(l+1));
+ if(l<max)for(const c of ch.slice(0,2)){const F=c.k==='mcd'?v=>num2(v)+'s':VAL[c.k];a.push(c.n+' '+F(c.a)+' → '+F(c.b))}
+ $('ival').hidden=!a.length;set($('ival'),a.join(' · '))}
 const cname=(c,i)=>i?CB[c][i-1][0]:'Deeper';
-const cdesc=(c,i)=>i?CB[c][i-1][1]:'The '+COL[c].n.toLowerCase()+' power is 25% stronger per level: '+PERK[c].replace(/^./,x=>x.toLowerCase()).replace(/\.$/,'');
+const cdesc=(c,i)=>i?CB[c][i-1][1]:'The '+COL[c].n.toLowerCase()+' power is 25% stronger per level. '+perk(S,c).replace(/\.$/,'');
 const canColor=S=>unlocked(S).some(c=>[0,1,2].some(i=>cbOpen(S,c,i)&&S.cu[c][i]<CMAX[i]&&S.arcs>=cbCost(S,c,i)));
 let rowKey='',eqSel=0,skKey='';
 const svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 function paintSkills(){
  const list=Object.keys(TR).filter(k=>TR[k].sk),mine=S.eq.filter(k=>lv(S,k)),n=list.filter(k=>SK[k]&&lv(S,k)).length;
- const key=JSON.stringify([S.eq,S.run.eq,eqSel,S.pres,S.dots.length,list.map(k=>[lv(S,k),treeOpen(S,k),S.arcs>=treeCost(S,k)])]);if(key===skKey)return;skKey=key;if(eqSel>S.eq.length)eqSel=0;
+ const key=JSON.stringify([S.eq,S.run.eq,eqSel,S.lt,S.pres,S.dots.length,list.map(k=>[lv(S,k),treeOpen(S,k),S.arcs>=treeCost(S,k)])]);if(key===skKey)return;skKey=key;if(eqSel>S.eq.length)eqSel=0;
  $('snote').textContent=!n?'Buy a skill to put it on your screen. You can carry four at once.':S.eq.some((k,i)=>lv(S,k)&&S.run.eq[i]!==k)?'Saved. Your new skills start with the next run.':n>EQ||mine.length<n?'You can carry four. Tap a slot, then tap the skill you want in it. Changes start with the next run.':'You can carry four skills at once.';
  $('sslots').innerHTML=[0,1,2,3].map(i=>{const k=S.eq[i];return`<button id="ss${i}" aria-pressed="${i===eqSel}" ${i>S.eq.length?'disabled':''}>${k?svg(k)+SK[k].n:'Empty'}</button>`}).join('');
  $('srows').innerHTML=list.map(k=>{const own=lv(S,k)>0,o=treeOpen(S,k),c=treeCost(S,k),can=!own&&o&&S.arcs>=c,at=S.eq.indexOf(k);
   const tag=own?(!SK[k]?'Owned':at>=0?'Slot '+(at+1):'Equip'):o?fmt(c)+' arcs':TR[k].dots&&!S.dots.length?'Needs a dot':TR[k].pres>S.pres?'Prestige '+TR[k].pres:'Needs '+TR[TR[k].q].n;
-  return`<button id="sr-${k}" class="${can?'can':''}" ${can||own&&SK[k]?'':'disabled'}>${svg(k)}<b>${TR[k].n}</b><em>${tag}</em><span>${TR[k].d}.${SK[k]?' Recharges in '+Math.round(skCd(S,k))+'s.':''}</span></button>`}).join('');
+  return`<button id="sr-${k}" class="${can?'can':''}" ${can||own&&SK[k]?'':'disabled'}>${svg(k)}<b>${TR[k].n}</b><em>${tag}</em><span>${SK[k]&&SK[k].dur?TR[k].d.replace(SK[k].dur+' seconds',num2(skDur(S,k))+' seconds'):TR[k].d}.${SK[k]?' Recharges in '+Math.round(skCd(S,k))+'s.':''}</span></button>`}).join('');
  [0,1,2,3].forEach(i=>$('ss'+i).onclick=()=>{eqSel=i;paint()});
  list.forEach(k=>$('sr-'+k).onclick=()=>{if(!lv(S,k))buyTree(S,k);else if(SK[k])equip(S,eqSel,k);store();paint()})}
 function paintBranches(){
  const u=unlocked(S),key=u.join();
- if(key!==rowKey){rowKey=key;$('crows').innerHTML=u.map(c=>`<div><div style="--sw:${COL[c].h?`linear-gradient(${COL[c].h},${COL[c].h})`:sw(c)}">${COL[c].n}<em id="cw${c}"></em></div>${[0,1,2].map(i=>`<button class="n" id="cu${c}-${i}"><i></i><span>${cname(c,i)}</span></button>`).join('')}</div>`).join('');
+ if(key!==rowKey){rowKey=key;$('crows').innerHTML=u.map(c=>`<div><div style="--sw:${COL[c].h?`linear-gradient(${COL[c].h},${COL[c].h})`:sw(c)}">${COL[c].n}<em id="cw${c}"></em></div>${[0,1,2].map(i=>`<button class="n" id="cu${c}-${i}"><i></i><span>${cname(c,i)}</span><em></em></button>`).join('')}</div>`).join('');
   u.forEach(c=>[0,1,2].forEach(i=>$('cu'+c+'-'+i).onclick=()=>{csel=[c,i];paint()}));if(!u.includes(csel[0]))csel=[u[0],0]}
  u.forEach(c=>{set($('cw'+c),S.slots.includes(c)?'In ring':S.dots.includes(c)?'On a dot':'Resting');
-  [0,1,2].forEach(i=>{const l=S.cu[c][i],mx=l>=CMAX[i],can=cbOpen(S,c,i)&&!mx&&S.arcs>=cbCost(S,c,i);$('cu'+c+'-'+i).className='n'+(l?' own':'')+(mx?' max':'')+(can?' buy':'')+(csel[0]===c&&csel[1]===i?' sel':'');set($('cu'+c+'-'+i).firstChild,l+'/'+CMAX[i])})});
+  [0,1,2].forEach(i=>{const l=S.cu[c][i],mx=l>=CMAX[i],can=cbOpen(S,c,i)&&!mx&&S.arcs>=cbCost(S,c,i);$('cu'+c+'-'+i).className='n'+(l?' own':'')+(mx?' max':'')+(can?' buy':'')+(csel[0]===c&&csel[1]===i?' sel':'');set($('cu'+c+'-'+i).firstChild,l+'/'+CMAX[i]);set($('cu'+c+'-'+i).lastChild,l&&!i?deepVal(c,l):'')})});
  {const nx=COL.filter((c,i)=>i!==GOLD&&!u.includes(i)).sort((a,b)=>a.from-b.from)[0];set($('cnext'),nx?'Beat prestige '+nx.from+' to open '+nx.n+'.':'')}
  const[c,i]=csel,l=S.cu[c][i],k=cbCost(S,c,i),o=cbOpen(S,c,i);
- set($('iname'),COL[c].n+': '+cname(c,i)+(CMAX[i]>1?', level '+l+' of '+CMAX[i]:''));set($('idesc'),cdesc(c,i)+'.');$('ibuy').disabled=!o||l>=CMAX[i]||S.arcs<k;
+ set($('iname'),COL[c].n+': '+cname(c,i)+(CMAX[i]>1?', level '+l+' of '+CMAX[i]:''));set($('idesc'),cdesc(c,i)+'.');showValue(i?null:x=>deepVal(c,x),l,CMAX[i],statChange(S,S.cu[c],i));$('ibuy').disabled=!o||l>=CMAX[i]||S.arcs<k;
  set($('ibuy'),l>=CMAX[i]?(CMAX[i]>1?'Maxed':'Owned'):!o?'Needs '+cname(c,i-1):'Buy for '+fmt(k)+' arcs')}
 const lightOn=S=>endless(S)||S.dim>1||S.dots.length>0||S.light>0;
 const canLight=S=>lightOn(S)&&Object.keys(LT).some(k=>ltOpen(S,k)&&ll(S,k)<LT[k].max&&S.light>=ltCost(S,k));
@@ -985,17 +1006,17 @@ $('game').inert=!!view;
   const G=$('gard');G.hidden=tab!=='a'||!treeGate(S)&&!S.ownT;set(G.children[0],S.ownT?'Auto tree '+(S.autoT?'on':'off'):'Unlock auto tree');set(G.children[1],S.ownT?(S.autoT?'Buys after every run':'Tap to turn on'):fmt(TREECOST)+' arcs');G.disabled=!S.ownT&&S.arcs<TREECOST;G.className=G.disabled?'':'can'}
  if(view==='treep'&&tab==='l'){set($('tarcs'),fmt(S.light)+' Light');
   for(const k in LT){const l=ll(S,k),mx=l>=LT[k].max,c=ltOpen(S,k)&&!mx&&S.light>=ltCost(S,k);
-   $('z-'+k).className='n'+(l?' own':'')+(mx?' max':'')+(c?' buy':'')+(k===lsel?' sel':'');set($('z-'+k).firstChild,l+'/'+LT[k].max);$('m-'+k)?.setAttribute('class',l?'on':'')}
+   $('z-'+k).className='n'+(l?' own':'')+(mx?' max':'')+(c?' buy':'')+(k===lsel?' sel':'');set($('z-'+k).firstChild,l+'/'+LT[k].max);set($('z-'+k).lastChild,l&&LV[k]?LV[k](l):'');$('m-'+k)?.setAttribute('class',l?'on':'')}
   const T=LT[lsel],l=ll(S,lsel),c=ltCost(S,lsel),o=ltOpen(S,lsel);
-  set($('iname'),T.n+', level '+l+' of '+T.max);set($('idesc'),T.d+'. Yours to keep.');$('ibuy').disabled=!o||l>=T.max||S.light<c;
+  set($('iname'),T.n+', level '+l+' of '+T.max);set($('idesc'),T.d+'. Yours to keep.');showValue(LV[lsel],l,T.max,statChange(S,S.lt,lsel));$('ibuy').disabled=!o||l>=T.max||S.light<c;
   set($('ibuy'),l>=T.max?'Maxed':!o?'Needs '+LT[T.q].n:'Buy for '+fmt(c)+' Light')}
  else if(view==='treep'&&tab==='c'){set($('tarcs'),fmt(S.arcs)+' arcs');paintBranches()}
  else if(view==='treep'&&tab==='s'){set($('tarcs'),fmt(S.arcs)+' arcs');paintSkills()}
  else if(view==='treep'){set($('tarcs'),fmt(S.arcs)+' arcs');
   for(const k of TK){const l=lv(S,k),o=treeOpen(S,k),mx=l>=TR[k].max,c=o&&!mx&&S.arcs>=treeCost(S,k);
-   $('n-'+k).className='n'+(l?' own':'')+(mx?' max':'')+(c?' buy':'')+(k===sel?' sel':'');set($('n-'+k).firstChild,l+'/'+TR[k].max);$('l-'+k).setAttribute('class',l?'on':'')}
+   $('n-'+k).className='n'+(TV[k]?' lv':'')+(l?' own':'')+(mx?' max':'')+(c?' buy':'')+(k===sel?' sel':'');set($('n-'+k).firstChild,l+'/'+TR[k].max);set($('n-'+k).lastChild,l&&TV[k]?TV[k](l):'');$('l-'+k).setAttribute('class',l?'on':'')}
   const T=TR[sel],l=lv(S,sel),c=treeCost(S,sel),o=treeOpen(S,sel);
-  set($('iname'),T.n+', level '+l+' of '+T.max);set($('idesc'),T.d+'.');$('ibuy').disabled=!o||l>=T.max||S.arcs<c;
+  set($('iname'),T.n+', level '+l+' of '+T.max);set($('idesc'),T.d+'.');showValue(TV[sel],l,T.max,statChange(S,S.tree,sel));$('ibuy').disabled=!o||l>=T.max||S.arcs<c;
   set($('ibuy'),l>=T.max?'Maxed':!o?(T.own&&!S.own?'Unlock auto-buy first':T.pres>S.pres?'Opens at prestige '+T.pres:T.gate&&S.best<T.gate?'Reach the Pentagon first':'Needs '+TR[T.q].n):'Buy for '+fmt(c)+' arcs')}
  if(view==='menu'){$('msup').hidden=S.dim<ROLES;const mk=S.kc.join();if($('mast').dataset.k!==mk){$('mast').dataset.k=mk;$('mast').innerHTML=S.kc.map((n,i)=>{if(!n)return'';const l=masterLv(S,i),a=l?MASTER[l-1]:0,b=MASTER[l];return`<div>${EX_NAME(i)}<b>${l?'+'+Math.round(l*MBONUS*100)+'% damage':''}</b><span>${b?fmt(n)+' of '+fmt(b)+' broken':fmt(n)+' broken, mastered'}</span><i style="--w:${b?((n-a)/(b-a)*100).toFixed(1):100}%"></i></div>`}).join('')||'<span>Nothing broken yet.</span>'}$('quit').disabled=!!r.over;if(guideP!==S.pres+S.dim*99){guideP=S.pres+S.dim*99;$('mc').innerHTML=colorList(COL.filter(c=>S.dim>1||c.from<=S.pres),0)}const R=[['Furthest shape',EN[S.best].n],['Runs',fmt(S.runs)],['Shapes broken',fmt(S.kills)],['Arcs earned',fmt(S.total)],['Full clears',fmt(S.clears)],['Prestige',X12?'Complete':S.pres+' of 11'],...(lightOn(S)?[['Dimension',String(S.dim)]]:[]),['Bonus to all stats','+'+Math.round((bonus(S)-1)*100)+'%'],...(lightOn(S)?[['Most sides reached',String(Math.max(SIDES0,S.ebest))],['Light earned',fmt(S.ltotal)],['Best damage in one run',fmt(Math.max(S.edmg,r.dmg))]]:[])];
   if($('rec').children.length!==R.length*2)$('rec').innerHTML=R.map(()=>'<dt></dt><dd></dd>').join('');R.flat().forEach((v,i)=>set($('rec').children[i],v))}}
@@ -1050,7 +1071,7 @@ function openPrestige(){
  set($('pt'),x?'Dimension '+dim:'Prestige '+p);
  set($('pi'),X?'You beat the 20-gon. A new Dimension starts the climb over from the line, with '+many.toLowerCase()+'.':x?'You have beaten every color. From here on enemies come in groups, starting at the decagon and adding sides up to 25. Bosses pay Light, a new currency that buys dots to fight beside you and a second upgrade tree. Beat the 20-gon to reach the next Dimension.':'You broke every shape. Prestige starts the climb again, a little stronger, against enemies that fight back in new ways.');
  set($('pk'),fmt(carry(S))+' arcs');set($('pk2'),lightOn(S)?', your Light, Light tree and dots':'');
- const nc=S.dim>1||X?-1:COL.findIndex(c=>c.from===S.pres&&c.n!=='Gold');$('pn').innerHTML=nc<0?'':'<br><b style="color:'+(COL[nc].h||'#fff')+'">'+COL[nc].n+'</b> for your health ring. '+PERK[nc];
+ const nc=S.dim>1||X?-1:COL.findIndex(c=>c.from===S.pres&&c.n!=='Gold');$('pn').innerHTML=nc<0?'':'<br><b style="color:'+(COL[nc].h||'#fff')+'">'+COL[nc].n+'</b> for your health ring. '+perk(S,nc);
  set($('pg'),'+'+Math.round(PB*100)+'% to every stat, forever (+'+Math.round((bonus(next)-1)*100)+'% in total)');
  set($('pu'),X?'Your arc tree, the rest of your arcs, your current run and your prestiges':'Your arc tree, the rest of your arcs and your current run');
  set($('pe'),X?many+', and tougher than in the last Dimension'+(dim===ROLES?'. Some now shield, heal or rally the others':''):x?many+', all rainbow':Math.round((tough({pres:p})-1)*100)+'% more health and damage than at the start');
