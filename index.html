@@ -89,11 +89,17 @@ h1.au{background-image:linear-gradient(100deg,#ffb21f 30%,#fffdf0 50%,#ffb21f 70
 .full h2{font-size:22px;font-weight:500;margin:0}.full header span{color:var(--dim)}
 .scr{flex:1;overflow:auto;padding:12px 16px}
 #ttabs{display:flex;background:#000;border-bottom:1px solid var(--line)}#ttabs[hidden]{display:none}#ttabs button{flex:1;border:0;min-height:46px;color:var(--dim)}#ttabs [aria-pressed=true]{color:#fff;box-shadow:inset 0 -3px #fff}
-#ltree{height:360px!important}
+#ltree{height:360px}
 #gard{width:100%;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding:4px 12px}#gard[hidden]{display:none}#gard.can{background:var(--up);border-color:#999}#gard b{font-weight:500}#gard span{color:var(--dim)}
 #ctree p{margin:0 0 12px;line-height:1.35}#cnext{color:var(--dim)}#crows>div{display:grid;grid-template-columns:27% repeat(3,1fr);align-items:start;border-top:1px solid var(--line);padding:12px 0 8px}#crows>div>div{border-left:6px solid;border-image:var(--sw) 1;padding-left:9px;line-height:1.25;min-height:44px}#crows em{display:block;font-style:normal;font-size:13px;color:var(--dim)}#crows .n{position:static;transform:none;width:100%}
-.tr{position:relative;height:566px;max-width:420px;margin:auto}
-#tree svg,#ltree svg{position:absolute;inset:0;width:100%;height:100%}
+.scr.chart{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}.scr.chart>button{flex:none}
+#tree{position:relative;flex:1;min-height:0;margin:0 -16px;overflow:hidden;overflow:clip;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}#tree[hidden]{display:none}
+#map{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}#map .n{width:88px;touch-action:none}
+#map circle{fill:none;stroke:#2b2b2b;vector-effect:non-scaling-stroke}#map line{vector-effect:non-scaling-stroke}
+#map.far span{visibility:hidden}#map.far .n i{font-size:0;transform:scale(1.35);border-width:3px}#map.far .n.buy i{border-width:6px}
+#zoom{position:absolute;right:8px;bottom:8px;display:flex;gap:6px}#zoom button{width:44px;height:44px;min-height:0;padding:0;background:#000}#zin,#zout{font-size:22px}
+.tr{position:relative;max-width:420px;margin:auto}
+#ltree svg{position:absolute;inset:0;width:100%;height:100%}#map svg{position:absolute;left:-500px;top:-500px;width:1000px;height:1000px;pointer-events:none}
 #tree line,#ltree line{stroke:#666;stroke-width:1.5}#tree line.on,#ltree line.on{stroke:#fff}
 .n{position:absolute;transform:translate(-50%,-24px);width:19%;border:0;padding:0;font-size:13px;line-height:1.2;color:#b0b0b0}
 .n i{display:grid;place-items:center;width:48px;height:48px;margin:0 auto 3px;border:1.5px solid #666;border-radius:50%;background:#000;font-style:normal}
@@ -102,7 +108,7 @@ h1.au{background-image:linear-gradient(100deg,#ffb21f 30%,#fffdf0 50%,#ffb21f 70
 .n.max i{background:#fff;color:#000}
 .n.buy{color:#fff}.n.buy i{border:3px solid #fff}
 .n.sel i{outline:1.5px dashed #fff;outline-offset:3px}
-#root{position:absolute;left:50%;top:501px;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:#fff}
+#root{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;background:radial-gradient(ellipse 3px 6px at 35% 48%,#000 95%,#0000),radial-gradient(ellipse 3px 6px at 65% 48%,#000 95%,#0000),#fff}
 #game.cine :is(#top,#earn,#cast,#over,.sk,#next){display:none!important}#game.cine :is(#bank,#bar,#sheet){visibility:hidden}
 #colors,#dotp{background:#000000d9}
 #wheel{position:relative;width:112px;height:112px;border-radius:50%;margin:4px auto 14px}
@@ -146,7 +152,7 @@ dialog dl{grid-template-columns:auto 1fr;gap:6px 16px}
 </div>
 <section class="full" id="treep" aria-label="Upgrade tree" hidden><header><h2>Tree</h2><span id="tarcs"></span><button id="c-treep">Close</button></header>
 <div id="ttabs" hidden><button id="t-a">Arcs</button><button id="t-c">Colors</button><button id="t-s">Skills</button><button id="t-l">Light</button></div>
-<div class="scr"><button class="main" id="pbtn">Prestige is ready</button><button id="gard" hidden><b></b><span></span></button><div id="ctree" hidden><p>Beating a prestige opens that color's branch. Upgrades are yours to keep, and work while the color is in your ring or on a dot.</p><div id="crows"></div><p id="cnext"></p></div><div id="tree" class="tr"><svg aria-hidden="true"></svg><div id="root"></div></div><div id="stree" hidden><p id="snote"></p><div class="sq" id="sslots"></div><div id="srows"></div></div><div id="ltree" class="tr" hidden><svg aria-hidden="true"></svg></div></div>
+<div class="scr"><button class="main" id="pbtn">Prestige is ready</button><button id="gard" hidden><b></b><span></span></button><div id="ctree" hidden><p>Beating a prestige opens that color's branch. Upgrades are yours to keep, and work while the color is in your ring or on a dot.</p><div id="crows"></div><p id="cnext"></p></div><div id="tree"><div id="map"></div><div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit">All</button></div></div><div id="stree" hidden><p id="snote"></p><div class="sq" id="sslots"></div><div id="srows"></div></div><div id="ltree" class="tr" hidden><svg aria-hidden="true"></svg></div></div>
 <div id="info"><b id="iname"></b><p id="idesc"></p><p id="ival" hidden></p><button class="main" id="ibuy"></button></div></section>
 <section class="full" id="colors" aria-label="Ring colors" hidden><header><h2>Ring colors</h2><button id="c-colors">Close</button></header>
 <div class="scr"><div id="wheel" aria-hidden="true"></div><p id="cnote"></p><div id="slots"></div><h3 id="ph">Your powers</h3><p>Each color works while your health is above its part of the ring. Heal back up and it returns.</p><div id="picks"></div><div id="mcol" hidden><h3>Color meteor</h3><p>Every meteor picks from these at random.</p><ul class="cols" id="mcl"></ul></div></div></section>
@@ -262,7 +268,7 @@ function pickColor(S,boss){
  const a=COL.map((_,i)=>i).filter(i=>i!==GOLD&&i!==RAINBOW);return a[Math.random()*a.length|0]} // a new Dimension opens with a mix
 // PACE scales all fighting: attacks on both sides, regeneration, shot flight and the gap between enemies.
 const PACE=1.2;
-const KILLS=10, HIT=.22, EHIT=.67, STEP=.05, AWAY=8*3600, AUTO=30, AUTOCOST=1000, PB=.1;
+const KILLS=10, HIT=.22, EHIT=.67, STEP=.05, AWAY=8*3600, AUTO=30, PB=.1;
 // Past prestige 11 is the Dimension, one endless run: every enemy is rainbow, from 10 sides up to 25.
 const END=12, SIDES0=10;
 // From 11 sides on, enemies are drawn as crumpled paper with exactly that many straight sides.
@@ -335,29 +341,30 @@ function buyLight(S,k){
  const c=ltCost(S,k);if(!ltOpen(S,k)||ll(S,k)>=LT[k].max||S.light<c)return false;
  const a=derive(S).health;S.light-=c;S.lt[k]=ll(S,k)+1;if(!S.run.over)S.run.hp+=derive(S).health-a;return true}
 const TR={
- pow:{n:'Power',x:0,y:1,max:20,c:4,g:1.45,d:'+20% attack power per level'},
- spd:{n:'Tempo',x:1,y:1,max:10,c:5,g:1.6,d:'+8% attack speed per level'},
- loop:{n:'Loop',x:2,y:1,max:1,c:10,g:1,d:'A new run starts by itself when one ends. Yours for good once you prestige'},
- hp:{n:'Vigor',x:3,y:1,max:20,c:4,g:1.45,d:'+20% health per level'},
- gold:{n:'Bounty',x:4,y:1,max:15,c:5,g:1.5,d:'+20% points per level'},
- crit:{n:'Crit',x:0,y:2,max:10,c:20,g:1.5,q:'pow',d:'+4% chance to deal double damage per level'},
- meteor:{n:'Meteor',x:1,y:2,max:1,c:80,g:1,q:'spd',gate:4,d:'Unlocks your fifth stat: a charged strike worth many hits. Tap Meteor to cast it once it is charged'},
- grd:{n:'Guard',x:3,y:2,max:10,c:15,g:1.5,q:'hp',d:'Start each run with 2 mitigation levels per level'},
- arc:{n:'Orbit',x:4,y:2,max:10,c:20,g:1.6,q:'gold',d:'+15% arcs per level'},
- cdm:{n:'Overkill',x:0,y:3,max:10,c:60,g:1.5,q:'crit',d:'+25% critical damage per level'},
- msz:{n:'Mass',x:1,y:3,max:10,c:60,g:1.5,q:'meteor',d:'+25% meteor damage per level'},
- head:{n:'Head start',x:2,y:2,max:10,c:2000,g:1.6,q:'loop',d:'Start each run with more points: 50, then triple per level'},
- reg:{n:'Mend',x:3,y:3,max:10,c:40,g:1.5,q:'grd',d:'Recover 0.36% of health per second per level'},
- luck:{n:'Windfall',x:4,y:3,max:10,c:60,g:1.5,q:'arc',d:'+4% chance per level that a kill pays triple points'},
- mcd:{n:'Gravity',x:1,y:4,max:5,c:150,g:1.7,q:'msz',d:'Meteor charges 10% faster per level'},
- cast:{n:'Autocast',x:2,y:3,max:1,c:10000,g:1,q:'meteor',d:'Casts a ready meteor for you after 3 seconds. Casting it yourself deals 50% more damage'},
- gold2:{n:'Gold rush',x:4,y:4,max:10,c:200,g:1.6,q:'luck',pres:1,d:'+0.075% chance of a gold enemy per level, on top of 0.25%'},
- hurry:{n:'Hurry',x:0,y:4,max:10,c:80,g:1.5,q:'cdm',pres:1,d:'The next enemy appears 8% sooner per level. It takes 0.8 seconds to start with'},
- huem:{n:'Color meteor',x:2,y:4,max:1,c:1000,g:1,q:'mcd',pres:2,d:'Each meteor takes a random color you have unlocked and adds its effect on impact. The Colors screen lists them'},
- quick:{n:'Auto-buy speed',x:4,y:-.12,max:5,c:40,g:1.8,own:1,d:'Auto-buy runs 4 seconds sooner per level, from every 30 seconds down to every 10'},
- choice:{n:'Choice',x:1,y:5,max:1,c:2000,g:1,q:'huem',pres:3,d:'See the color of your next meteor, and tap it to swap for another. One swap per meteor'},
- blend:{n:'Blend',x:2,y:5,max:1,c:3000,g:1,q:'huem',pres:4,d:'Every meteor carries two different colors'},
- shower:{n:'Shower',x:3,y:5,max:1,c:6000,g:1,q:'blend',pres:5,d:'Every fifth meteor breaks into five small ones, each a random color, for half again the damage'},
+ pow:{n:'Power',max:20,c:4,g:1.45,d:'+20% attack power per level'},
+ spd:{n:'Tempo',max:10,c:5,g:1.6,d:'+8% attack speed per level'},
+ loop:{n:'Loop',max:1,c:10,g:1,d:'A new run starts by itself when one ends. Yours for good once you prestige'},
+ hp:{n:'Vigor',max:20,c:4,g:1.45,d:'+20% health per level'},
+ gold:{n:'Bounty',max:15,c:5,g:1.5,d:'+20% points per level'},
+ crit:{n:'Crit',max:10,c:20,g:1.5,q:'pow',d:'+4% chance to deal double damage per level'},
+ meteor:{n:'Meteor',max:1,c:80,g:1,q:'spd',gate:4,d:'Unlocks your fifth stat: a charged strike worth many hits. Tap Meteor to cast it once it is charged'},
+ grd:{n:'Guard',max:10,c:15,g:1.5,q:'hp',d:'Start each run with 2 mitigation levels per level'},
+ arc:{n:'Orbit',max:10,c:20,g:1.6,q:'gold',d:'+15% arcs per level'},
+ cdm:{n:'Overkill',max:10,c:60,g:1.5,q:'crit',d:'+25% critical damage per level'},
+ msz:{n:'Mass',max:10,c:60,g:1.5,q:'meteor',d:'+25% meteor damage per level'},
+ head:{n:'Head start',max:10,c:2000,g:1.6,q:'loop',d:'Start each run with more points: 50, then triple per level'},
+ reg:{n:'Mend',max:10,c:40,g:1.5,q:'grd',d:'Recover 0.36% of health per second per level'},
+ luck:{n:'Windfall',max:10,c:60,g:1.5,q:'arc',d:'+4% chance per level that a kill pays triple points'},
+ mcd:{n:'Gravity',max:5,c:150,g:1.7,q:'msz',d:'Meteor charges 10% faster per level'},
+ cast:{n:'Autocast',max:1,c:10000,g:1,q:'meteor',d:'Casts a ready meteor for you after 3 seconds. Casting it yourself deals 50% more damage'},
+ gold2:{n:'Gold rush',max:10,c:200,g:1.6,q:'luck',pres:1,d:'+0.075% chance of a gold enemy per level, on top of 0.25%'},
+ hurry:{n:'Hurry',max:10,c:80,g:1.5,q:'cdm',pres:1,d:'The next enemy appears 8% sooner per level. It takes 0.8 seconds to start with'},
+ huem:{n:'Color meteor',max:1,c:1000,g:1,q:'mcd',pres:2,d:'Each meteor takes a random color you have unlocked and adds its effect on impact. The Colors screen lists them'},
+ auto:{n:'Auto-buy',max:1,c:25,g:1,d:'Buys your upgrades for you every 30 seconds, cheapest first. Switch it on or off in the Upgrades panel. Yours for good'},
+ quick:{n:'Auto-buy speed',max:5,c:40,g:1.8,q:'auto',d:'Auto-buy runs 4 seconds sooner per level, from every 30 seconds down to every 10'},
+ choice:{n:'Choice',max:1,c:2000,g:1,q:'huem',pres:3,d:'See the color of your next meteor, and tap it to swap for another. One swap per meteor'},
+ blend:{n:'Blend',max:1,c:3000,g:1,q:'huem',pres:4,d:'Every meteor carries two different colors'},
+ shower:{n:'Shower',max:1,c:6000,g:1,q:'blend',pres:5,d:'Every fifth meteor breaks into five small ones, each a random color, for half again the damage'},
  over:{n:'Overdrive',sk:1,max:1,c:25,g:1,d:'Attack twice as fast for 10 seconds'},
  wall:{n:'Barrier',sk:1,max:1,c:150,g:1,d:'Block all damage for 4 seconds'},
  still:{n:'Freeze',sk:1,max:1,c:300,g:1,d:'Every enemy stops attacking for 4 seconds'},
@@ -368,13 +375,13 @@ const TR={
  full:{n:'Full ring',sk:1,max:1,c:3000,g:1,pres:2,d:'Every ring color works at any health, 50% stronger, for 8 seconds'},
  swarm:{n:'Swarm',sk:1,max:1,c:4000,g:1,dots:1,d:'Your dots attack four times as fast for 8 seconds'},
  reflex:{n:'Reflexes',sk:1,max:1,c:10000,g:1,q:'over',d:'Uses each equipped skill for you 3 seconds after it is ready'},
- wind:{n:'Second wind',x:3,y:4,max:1,c:400,g:1,q:'reg',d:'Once per run, survive a fatal hit with half your health'}};
+ wind:{n:'Second wind',max:1,c:400,g:1,q:'reg',d:'Once per run, survive a fatal hit with half your health'}};
 const fresh=()=>({v:2,arcs:0,total:0,tree:{},pres:0,canP:false,own:false,ebest:0,edmg:0,slots:[],seen:0,kc:Array(25).fill(0),light:0,ltotal:0,dots:[],dl:{pow:0,spd:0,pot:0},dim:1,lt:{},cu:COL.map(()=>[0,0,0]),cspent:0,eq:[],ownT:false,autoT:true,best:0,runs:0,kills:0,clears:0,auto:true,run:null,t:Date.now()});
 const lv=(S,k)=>S.tree[k]||0;
-// Seconds between auto-buys: 30, down to 15.
+// Seconds between auto-buys: 30, down to 10.
 const autoEvery=S=>AUTO-4*lv(S,'quick');
 const treeCost=(S,k)=>Math.round(TR[k].c*TR[k].g**lv(S,k));
-const treeOpen=(S,k)=>(!TR[k].q||lv(S,TR[k].q)>0)&&S.best>=(TR[k].gate||0)&&S.pres>=(TR[k].pres||0)&&(!TR[k].own||S.own)&&(!TR[k].dots||S.dots.length>0);
+const treeOpen=(S,k)=>(!TR[k].q||lv(S,TR[k].q)>0)&&S.best>=(TR[k].gate||0)&&S.pres>=(TR[k].pres||0)&&(!TR[k].dots||S.dots.length>0);
 const cost=(S,k,l=S.run.lv[k])=>Math.ceil(ST[k].c*ST[k].g**(k==='guard'?l-2*lv(S,'grd'):l));
 const canStat=(S,k)=>(k!=='meteor'||lv(S,'meteor')>0)&&S.run.lv[k]<(ST[k].max||1e9);
 function derive(S,L=S.run.lv){
@@ -401,18 +408,18 @@ function buyTree(S,k){
  if(SK[k]){ // a new skill takes a free slot at once
   if(!S.eq.includes(k)&&S.eq.length<EQ)S.eq.push(k);
   if(S.eq.includes(k)&&!S.run.eq.includes(k)&&S.run.eq.length<EQ)S.run.eq.push(k)}
+ if(k==='auto'){S.own=S.auto=true;S.run.ab=autoEvery(S)}
  if(k==='quick')S.run.ab=Math.min(S.run.ab,autoEvery(S));
  if(!S.run.over)S.run.hp+=derive(S).health-a.health;return true;}
 // Put a skill in a slot. If it is already in another one, the two trade places. Takes effect next run.
 function equip(S,i,k){if(!SK[k]||!lv(S,k)||i>S.eq.length||i>=EQ)return false;const j=S.eq.indexOf(k);if(i===S.eq.length){if(j>=0)return false;S.eq.push(k);return true}if(j>=0)S.eq[j]=S.eq[i];S.eq[i]=k;return true}
-function unlockAuto(S){const r=S.run;if(S.own||r.over||r.pts<AUTOCOST)return false;r.pts-=AUTOCOST;r.ab=autoEvery(S);S.own=S.auto=true;return true}
 // Prestige keeps a share of every arc earned since the last one, spent or not.
 const KEEP=.05;
 // Loop is free, and never lost, from the first prestige on.
 const freeLoop=S=>S.pres>0||S.dim>1;
-function earned(S){let n=S.arcs+S.cspent;for(const k in TR)for(let l=k==='loop'&&freeLoop(S)?1:0;l<lv(S,k);l++)n+=Math.round(TR[k].c*TR[k].g**l);return n}
+function earned(S){let n=S.arcs+S.cspent;for(const k in TR)for(let l=(k==='loop'||k==='auto')&&freeLoop(S)?1:0;l<lv(S,k);l++)n+=Math.round(TR[k].c*TR[k].g**l);return n}
 const carry=S=>Math.floor(earned(S)*(KEEP+.03*ll(S,'memo')));
-function prestige(S){if(!S.canP)return false;const keep=carry(S);if(endless(S)){S.dim++;S.pres=0}else S.pres++;S.canP=false;S.tree={loop:1};S.arcs=keep;S.cspent=0;autoTree(S);S.slots=fillSlots(S);newRun(S);return true}
+function prestige(S){if(!S.canP)return false;const keep=carry(S);if(endless(S)){S.dim++;S.pres=0}else S.pres++;S.canP=false;S.tree=S.own?{loop:1,auto:1}:{loop:1};S.arcs=keep;S.cspent=0;autoTree(S);S.slots=fillSlots(S);newRun(S);return true}
 // Bought once, kept for good: spends arcs on the cheapest open upgrade in the arc tree whenever a run ends.
 const TREECOST=3000, treeGate=S=>S.pres>=3||S.dim>1;
 function unlockTree(S){if(S.ownT||!treeGate(S)||S.arcs<TREECOST)return false;S.arcs-=TREECOST;S.cspent+=TREECOST;S.ownT=S.autoT=true;return true}
@@ -636,7 +643,7 @@ function clean(o){
  {const i=S.dots.indexOf(RAINBOW);if(i>=0)S.dots[i]=freeColors(S)[0]} // rainbow dots were removed
  // Version 1 kept auto-buy in the tree and had no prestige.
  S.own=o.own===true||o.tree?.auto>0;S.canP=o.v===1?S.clears>0:o.canP===true||(S.pres===END&&o.dim===undefined&&S.ebest>GOAL);S.t=num(o.t,Date.now(),Date.now());
- for(const k in TR)S.tree[k]=Math.floor(num(o.tree?.[k],0,TR[k].max));
+ for(const k in TR)S.tree[k]=Math.floor(num(o.tree?.[k],0,TR[k].max));if(S.own)S.tree.auto=1;
  if(freeLoop(S))S.tree.loop=1;
  S.eq=[...new Set(Array.isArray(o.eq)?o.eq:Object.keys(SK).filter(k=>S.tree[k]))].filter(k=>SK[k]).slice(0,EQ);
  const r=o.run;newRun(S);S.runs=Math.max(1,num(o.runs));
@@ -896,9 +903,42 @@ const ICON={over:'<path d="M5 6l6 6-6 6M13 6l6 6-6 6"/>',wall:'<path d="M12 3l8 
  swarm:'<circle cx="12" cy="5" r="2"/><circle cx="5" cy="11" r="2"/><circle cx="19" cy="11" r="2"/><circle cx="8" cy="18.5" r="2"/><circle cx="16" cy="18.5" r="2"/>',gamble:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"/>',reflex:'<path d="M13 3L5 13h6l-1 8 8-10h-6z"/>'};
 $('sks').innerHTML=Object.keys(SK).map(k=>`<button class="sk" id="sk-${k}" aria-label="${SK[k].n}" hidden><svg viewBox="0 0 24 24">${ICON[k]}</svg><span hidden></span></button>`).join('');
 for(const k in SK)$('sk-'+k).onclick=()=>{useSkill(S,k,fx);paint()};
-const X=k=>10+TR[k].x*20,Y=k=>478-TR[k].y*90, TK=Object.keys(TR).filter(k=>!TR[k].sk);
-$('tree').querySelector('svg').innerHTML=TK.map(k=>{const p=TR[k].q;return`<line id="l-${k}" x1="${X(k)}%" y1="${Y(k)}" x2="${p?X(p):50}%" y2="${p?Y(p):514}"/>`}).join('');
-$('tree').insertAdjacentHTML('beforeend',TK.map(k=>`<button class="n" id="n-${k}" style="left:${X(k)}%;top:${Y(k)}px"><i></i><span>${TR[k].n}</span></button>`).join(''));
+// The arc tree is a round chart: [ring, degrees clockwise from the top]. Six branches leave the circle in the middle.
+const RING=92, AT={spd:[1,0],meteor:[2,0],msz:[3,-14],cast:[3,15],mcd:[4,-16],huem:[4,3],choice:[5,-12],blend:[5,3],shower:[5,17],
+ loop:[1,60],head:[2,60],hp:[1,120],grd:[2,120],reg:[3,120],wind:[4,120],gold:[1,180],arc:[2,180],luck:[3,180],gold2:[4,180],
+ pow:[1,240],crit:[2,240],cdm:[3,240],hurry:[4,240],auto:[1,300],quick:[2,300]};
+const TK=Object.keys(AT),X=k=>k?AT[k][0]*RING*Math.sin(AT[k][1]*Math.PI/180):0,Y=k=>k?-AT[k][0]*RING*Math.cos(AT[k][1]*Math.PI/180):0;
+$('map').innerHTML=`<svg aria-hidden="true" viewBox="-500 -500 1000 1000">${[1,2,3,4,5].map(n=>`<circle r="${n*RING}"/>`).join('')}${TK.map(k=>{const p=TR[k].q;return`<line id="l-${k}" x1="${X(k)}" y1="${Y(k)}" x2="${X(p)}" y2="${Y(p)}"/>`}).join('')}</svg><div id="root"></div>`+
+ TK.map(k=>`<button class="n" id="n-${k}" style="left:${X(k)}px;top:${Y(k)}px"><i></i><span>${TR[k].n}</span></button>`).join('');
+// M is the view: chart center in screen pixels, and scale. Drag to move; pinch, wheel or the buttons zoom.
+const M={x:0,y:0,s:0}, BOX={l:-400,r:400,t:-510,b:440}, view0=$('tree');
+const fitS=()=>Math.min(view0.clientWidth/(BOX.r-BOX.l),view0.clientHeight/(BOX.b-BOX.t),1);
+function mapSet(x,y,z){
+ const w=view0.clientWidth,h=view0.clientHeight;M.s=Math.max(Math.min(fitS(),.6),Math.min(1.6,z));
+ const c=(v,a,b)=>Math.max(a,Math.min(b,v)); // the middle of the screen never leaves the chart
+ M.x=c(x,w/2-BOX.r*M.s,w/2-BOX.l*M.s);M.y=c(y,h/2-BOX.b*M.s,h/2-BOX.t*M.s);
+ $('map').style.transform=`translate(${M.x}px,${M.y}px) scale(${M.s})`;$('map').className=M.s<.55?'far':''}
+const mapZoom=(f,x=view0.clientWidth/2,y=view0.clientHeight/2)=>{const a=M.s,z=Math.max(Math.min(fitS(),.6),Math.min(1.6,a*f));mapSet(x-(x-M.x)*z/a,y-(y-M.y)*z/a,z)};
+const mapFit=()=>{const z=Math.min(fitS(),.6);mapSet(view0.clientWidth/2-(BOX.l+BOX.r)/2*z,view0.clientHeight/2-(BOX.t+BOX.b)/2*z,z)};
+const mapHome=()=>mapSet(view0.clientWidth/2,(view0.clientHeight-56)/2,Math.max(.7,Math.min(1,Math.min(view0.clientWidth,view0.clientHeight)/460)));
+const mapTo=(k,z=Math.max(M.s,.85))=>{mapSet(view0.clientWidth/2-X(k)*z,view0.clientHeight/2-Y(k)*z,z)};
+{const P=new Map();let moved=0,mid=null;
+ const at2=e=>{const b=view0.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+ const grip=()=>{const a=[...P.values()];return a.length<2?{x:a[0][0],y:a[0][1],d:0}:{x:(a[0][0]+a[1][0])/2,y:(a[0][1]+a[1][1])/2,d:Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])}};
+ view0.addEventListener('pointerdown',e=>{if(e.button||e.target.closest('#zoom'))return;if(!P.size)moved=0;if(P.size<2)P.set(e.pointerId,at2(e));mid=grip()});
+ addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,at2(e));const g=grip();
+  if(moved<8&&!g.d&&(moved=Math.hypot(g.x-mid.x,g.y-mid.y))<8)return; // a small wobble is still a tap
+  moved=99;const f=g.d&&mid.d?g.d/mid.d:1;mapSet(M.x+g.x-mid.x,M.y+g.y-mid.y,M.s);if(f!==1)mapZoom(f,g.x,g.y);mid=g});
+ for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(P.delete(e.pointerId)&&P.size)mid=grip()});
+ view0.addEventListener('wheel',e=>{e.preventDefault();mapZoom(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),...at2(e))},{passive:false});
+ // Zoomed out, a tap picks the nearest upgrade and moves in on it.
+ view0.addEventListener('click',e=>{if(e.target.closest('#zoom'))return;if(moved>=8&&e.detail){moved=0;return}
+  let k=e.target.closest('.n')?.id.slice(2);
+  if(!k||e.detail&&M.s<.55){const[x,y]=at2(e),n=TK.map(k=>[Math.hypot(M.x+X(k)*M.s-x,M.y+Y(k)*M.s-y),k]).sort((a,b)=>a[0]-b[0])[0];if(n[0]>34)return;k=n[1]}
+  sel=k;paint();if(M.s<.55)mapTo(k,.85)});
+ view0.addEventListener('focusin',e=>{const k=e.target.closest('.n')?.id.slice(2);if(!k||!e.target.matches(':focus-visible'))return;const x=M.x+X(k)*M.s,y=M.y+Y(k)*M.s;if(x<30||y<30||x>view0.clientWidth-30||y>view0.clientHeight-50)mapTo(k,M.s)});
+ $('zin').onclick=()=>mapZoom(1.35);$('zout').onclick=()=>mapZoom(1/1.35);$('zfit').onclick=mapFit;
+ addEventListener('resize',()=>{if(M.s&&view0.clientWidth)mapSet(M.x,M.y,M.s)})}
 const LX=k=>14+LT[k].x*24,LY=k=>40+(3-LT[k].y)*115;
 $('ltree').querySelector('svg').innerHTML=Object.keys(LT).filter(k=>LT[k].q).map(k=>`<line id="m-${k}" x1="${LX(k)}%" y1="${LY(k)}" x2="${LX(LT[k].q)}%" y2="${LY(LT[k].q)}"/>`).join('');
 $('ltree').insertAdjacentHTML('beforeend',Object.keys(LT).map(k=>`<button class="n" id="z-${k}" style="left:${LX(k)}%;top:${LY(k)}px"><i></i><span>${LT[k].n}</span></button>`).join(''));
@@ -997,15 +1037,16 @@ $('game').inert=!!view;
  set($('o-treep').children[1],S.canP?(S.pres>=END-1?'Dimension '+(S.dim+(X12?1:0)):'Prestige ready'):canLight(S)||canColor(S)?'Ready to buy':any?'Ready to buy':'Spend arcs');
  if(sheet){
   set($('qty'),q?'Buy '+q:'Buy max');
-  const A=$('auto').children,ok=S.own||(!r.over&&r.pts>=AUTOCOST);$('auto').disabled=!ok;$('auto').className=ok?'can':'';
-  set(A[0],S.own?'Auto-buy '+(S.auto?'on':'off'):'Unlock auto-buy');set(A[1],S.own?cd:fmt(AUTOCOST)+' pts');
+  const A=$('auto').children,ok=S.own||S.arcs>=TR.auto.c;$('auto').className=ok?'can':'';
+  set(A[0],S.own?'Auto-buy '+(S.auto?'on':'off'):'Auto-buy');set(A[1],S.own?cd:'In the tree');
   for(const k in ST){const b=$('s-'+k),c=b.children;b.hidden=k==='meteor'&&!m;if(b.hidden)continue;
    const p=plan(k),can=p.n&&!r.over&&r.pts>=p.c,L={...r.lv};L[k]+=p.n;
    b.disabled=!can;b.className=can?'can':'';
    set(c[1],p.n?fmt(p.c):'Max');set(c[2],VAL[k](D[k])+(p.n?' → '+VAL[k](derive(S,L)[k]):''));set(c[3],'Lv '+r.lv[k])}}
- {const C=unlocked(S).length>0,L=lightOn(S);$('ttabs').hidden=false;$('info').hidden=tab==='s';$('treep').style.background=tab==='c'||tab==='s'?'#000000e8':'';$('t-c').hidden=!C;$('t-l').hidden=!L;if(tab==='l'&&!L||tab==='c'&&!C)tab='a';
-  for(const[t,id]of[['a','tree'],['c','ctree'],['s','stree'],['l','ltree']]){$('t-'+t).setAttribute('aria-pressed',tab===t);$(id).hidden=tab!==t}
+ {const C=unlocked(S).length>0,L=lightOn(S);$('ttabs').hidden=false;$('info').hidden=tab==='s';$('treep').style.background=tab==='l'?'':'#000000e8';$('t-c').hidden=!C;$('t-l').hidden=!L;if(tab==='l'&&!L||tab==='c'&&!C)tab='a';
+  for(const[t,id]of[['a','tree'],['c','ctree'],['s','stree'],['l','ltree']]){$('t-'+t).setAttribute('aria-pressed',tab===t);$(id).hidden=tab!==t}$('tree').parentNode.classList.toggle('chart',tab==='a');
   const G=$('gard');G.hidden=tab!=='a'||!treeGate(S)&&!S.ownT;set(G.children[0],S.ownT?'Auto tree '+(S.autoT?'on':'off'):'Unlock auto tree');set(G.children[1],S.ownT?(S.autoT?'Buys after every run':'Tap to turn on'):fmt(TREECOST)+' arcs');G.disabled=!S.ownT&&S.arcs<TREECOST;G.className=G.disabled?'':'can'}
+ if(view==='treep'&&tab==='a'&&!M.s)mapHome();
  if(view==='treep'&&tab==='l'){set($('tarcs'),fmt(S.light)+' Light');
   for(const k in LT){const l=ll(S,k),mx=l>=LT[k].max,c=ltOpen(S,k)&&!mx&&S.light>=ltCost(S,k);
    $('z-'+k).className='n'+(l?' own':'')+(mx?' max':'')+(c?' buy':'')+(k===lsel?' sel':'');set($('z-'+k).firstChild,l+'/'+LT[k].max);$('m-'+k)?.setAttribute('class',l?'on':'')}
@@ -1019,19 +1060,18 @@ $('game').inert=!!view;
    $('n-'+k).className='n'+(l?' own':'')+(mx?' max':'')+(c?' buy':'')+(k===sel?' sel':'');set($('n-'+k).firstChild,l+'/'+TR[k].max);$('l-'+k).setAttribute('class',l?'on':'')}
   const T=TR[sel],l=lv(S,sel),c=treeCost(S,sel),o=treeOpen(S,sel);
   set($('iname'),T.n+', level '+l+' of '+T.max);set($('idesc'),T.d+'.');showValue(TV[sel],l,T.max,statChange(S,S.tree,sel));$('ibuy').disabled=!o||l>=T.max||S.arcs<c;
-  set($('ibuy'),l>=T.max?'Maxed':!o?(T.own&&!S.own?'Unlock auto-buy first':T.pres>S.pres?'Opens at prestige '+T.pres:T.gate&&S.best<T.gate?'Reach the Pentagon first':'Needs '+TR[T.q].n):'Buy for '+fmt(c)+' arcs')}
+  set($('ibuy'),l>=T.max?'Maxed':!o?(T.pres>S.pres?'Opens at prestige '+T.pres:T.gate&&S.best<T.gate?'Reach the Pentagon first':'Needs '+TR[T.q].n):'Buy for '+fmt(c)+' arcs')}
  if(view==='menu'){$('msup').hidden=S.dim<ROLES;const mk=S.kc.join();if($('mast').dataset.k!==mk){$('mast').dataset.k=mk;$('mast').innerHTML=S.kc.map((n,i)=>{if(!n)return'';const l=masterLv(S,i),a=l?MASTER[l-1]:0,b=MASTER[l];return`<div>${EX_NAME(i)}<b>${l?'+'+Math.round(l*MBONUS*100)+'% damage':''}</b><span>${b?fmt(n)+' of '+fmt(b)+' broken':fmt(n)+' broken, mastered'}</span><i style="--w:${b?((n-a)/(b-a)*100).toFixed(1):100}%"></i></div>`}).join('')||'<span>Nothing broken yet.</span>'}$('quit').disabled=!!r.over;if(guideP!==S.pres+S.dim*99){guideP=S.pres+S.dim*99;$('mc').innerHTML=colorList(COL.filter(c=>S.dim>1||c.from<=S.pres),0)}const R=[['Furthest shape',EN[S.best].n],['Runs',fmt(S.runs)],['Shapes broken',fmt(S.kills)],['Arcs earned',fmt(S.total)],['Full clears',fmt(S.clears)],['Prestige',X12?'Complete':S.pres+' of 11'],...(lightOn(S)?[['Dimension',String(S.dim)]]:[]),['Bonus to all stats','+'+Math.round((bonus(S)-1)*100)+'%'],...(lightOn(S)?[['Most sides reached',String(Math.max(SIDES0,S.ebest))],['Light earned',fmt(S.ltotal)],['Best damage in one run',fmt(Math.max(S.edmg,r.dmg))]]:[])];
   if($('rec').children.length!==R.length*2)$('rec').innerHTML=R.map(()=>'<dt></dt><dd></dd>').join('');R.flat().forEach((v,i)=>set($('rec').children[i],v))}}
 
 for(const k in ST)$('s-'+k).onclick=()=>buyQ(k);
-for(const k of TK)$('n-'+k).onclick=()=>{sel=k;paint()};
 for(const k in LT)$('z-'+k).onclick=()=>{lsel=k;paint()};
 $('gard').onclick=()=>{if(S.ownT){S.autoT=!S.autoT}else unlockTree(S);store();paint()};
 $('next').onclick=()=>{if(swapNext(S))paint()};
-for(const t of['a','c','s','l'])$('t-'+t).onclick=()=>{tab=t;paint();$('tree').parentNode.scrollTop=t==='a'?1e4:0};
+for(const t of['a','c','s','l'])$('t-'+t).onclick=()=>{tab=t;paint();$('tree').parentNode.scrollTop=0};
 $('dadd').onclick=()=>{if(buyDot(S)){dotSel=S.dots.length-1;store();paint()}};
 $('o-sheet').onclick=()=>{sheet=!sheet;paint()};
-const show=v=>{const old=view;view=v;paint();$(v?'c-'+v:'o-'+old)?.focus({preventScroll:true});if(v==='treep'){const q=$('tree').parentNode;q.scrollTop=S.canP?0:q.scrollHeight}};
+const show=v=>{const old=view;view=v;paint();$(v?'c-'+v:'o-'+old)?.focus({preventScroll:true});if(v==='treep')$('tree').parentNode.scrollTop=0};
 for(const v of['treep','menu','colors','dotp']){$('o-'+v).onclick=()=>show(v);$('c-'+v).onclick=()=>v==='treep'?closeTree():show('')}
 // Tap an enemy to attack it first.
 $('cv').onclick=ev=>{if(cine){endCine();return}const b=cv.getBoundingClientRect(),X=ev.clientX-b.left,Y=ev.clientY-b.top;
@@ -1041,7 +1081,7 @@ $('ibuy').onclick=()=>{if(tab==='l'?buyLight(S,lsel):tab==='c'?buyColor(S,...cse
 $('cast').onclick=()=>{cast(S,true,fx);paint()};
 $('again').onclick=()=>{settle();newRun(S);store();paint()};
 $('totree').onclick=()=>moving?spendFirst():show('treep');
-$('auto').onclick=()=>{if(S.own){S.auto=!S.auto;S.run.ab=autoEvery(S)}else unlockAuto(S);store();paint()};
+$('auto').onclick=()=>{if(S.own){S.auto=!S.auto;S.run.ab=autoEvery(S)}else{tab='a';sel='auto';show('treep');mapTo('auto');return}store();paint()};
 // Clearing a prestige while you watch offers a last chance to spend arcs. Closing the tree then asks whether to move on.
 // With nothing worth buying it moves on by itself. The first prestige and each new Dimension explain what changes first.
 const GOIN=3, IDLE=120;let goIn=0,ask=false,moving=false,idle=0;
